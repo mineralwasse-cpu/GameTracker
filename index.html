@@ -86,13 +86,19 @@
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
-    html, body {
+    html {
+      height: 100%;
       background: var(--bg);
       overscroll-behavior-y: none;
     }
     body {
       margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
       color: var(--text);
       padding-bottom: calc(76px + env(safe-area-inset-bottom));
       padding-left: env(safe-area-inset-left);
@@ -181,8 +187,11 @@
     }
 
     .layout {
+      width: 100%;
       max-width: 1280px; margin: 0 auto; padding: 14px 16px;
       display: grid; grid-template-columns: 260px 1fr; gap: 16px;
+      flex: 1 0 auto;
+      align-content: start;
     }
     .panel {
       background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px;
@@ -207,15 +216,18 @@
 
     .cards { display: grid; gap: 10px; }
     .game-card {
-      display: grid; grid-template-columns: 68px 1fr auto; gap: 12px; align-items: center;
+      display: grid; grid-template-columns: 68px 1fr; gap: 12px; align-items: center;
       background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+      cursor: pointer;
+      transition: border-color .15s ease, transform .12s ease;
     }
+    .game-card:hover { border-color: var(--accent); }
+    .game-card:active { transform: scale(.99); }
     .cover {
       width: 68px; height: 46px; border-radius: 6px; object-fit: cover;
-      background: var(--bg); border: 1px solid var(--border); cursor: pointer;
+      background: var(--bg); border: 1px solid var(--border);
     }
-    .title-link { cursor: pointer; color: var(--text); text-decoration: none; }
-    .title-link:hover { color: var(--accent); text-decoration: underline; }
+    .title-link { color: var(--text); }
     .title-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .badge { font-size: .72rem; padding: 2px 7px; border-radius: 999px; background: var(--bg); color: var(--text); border: 1px solid var(--border); }
     .badge.dup { background: rgba(243,156,18,.2); color: #ffd17d; border-color: rgba(243,156,18,.4); }
@@ -223,7 +235,6 @@
     .badge.good { background: rgba(46,204,113,.2); color: #9ef0be; border-color: rgba(46,204,113,.4); }
     .badge.warn { background: rgba(231,76,60,.2); color: #ff9f94; border-color: rgba(231,76,60,.4); }
     .meta { font-size: .82rem; color: var(--muted); margin-top: 3px; }
-    .actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 
     .bar { height: 10px; background: var(--bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
     .bar > i { display: block; height: 100%; background: var(--accent); }
@@ -295,10 +306,17 @@
     .search-hit img { width: 48px; height: 32px; object-fit: cover; border-radius: 4px; background: var(--bg); }
 
     nav.bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
-      display: grid; grid-template-columns: repeat(4, 1fr);
-      background: var(--panel); border-top: 1px solid var(--border);
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--panel);
+      border-top: 1px solid var(--border);
       padding-bottom: env(safe-area-inset-bottom);
+      transform: translateZ(0);
     }
     nav.bottom-nav button {
       border: 0; border-radius: 0; background: transparent; padding: 12px 6px; color: var(--muted); font-size: .82rem;
@@ -314,7 +332,6 @@
       .filters.desktop-only { display: none; }
       .grid-2 { grid-template-columns: 1fr; }
       .game-card { grid-template-columns: 58px 1fr; }
-      .actions { grid-column: 1 / -1; justify-content: flex-start; }
       input, select, textarea { font-size: 16px; }
       select.small { font-size: .85rem; }
     }
@@ -536,7 +553,7 @@
   </nav>
 
   <script>
-    const STORAGE_KEY = 'gametracker_demo_en_v4';
+    const STORAGE_KEY = 'gametracker_v1';
     const THEME_KEY = 'gametracker_theme_v1';
     const THEME_BG = {
       midnight: '#0f1218',
@@ -569,54 +586,19 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-    const seedState = () => ({
+    const emptyState = () => ({
       settings: { apiKey: '', apiKeyUpdatedAt: 0 },
-      games: [
-        {
-          id: 'g-1', title: 'Cyberpunk 2077', genre: 'Action RPG', status: 'active',
-          rating: 9, minutes: 576, lastPlayed: '2026-12-20', cover: '',
-          notes: 'Phantom Liberty DLC still open — finish Dogtown side gigs first.',
-          updatedAt: Date.now() - 86400000, deletedAt: null,
-          copies: [
-            { platform: 'Steam (PC)', price: 29.99 },
-            { platform: 'PS5', price: 19.99 }
-          ]
-        },
-        {
-          id: 'g-2', title: 'Hades II', genre: 'Roguelike', status: 'done',
-          rating: 8, minutes: 180, lastPlayed: '2026-08-10', cover: '',
-          notes: '',
-          updatedAt: Date.now() - 172800000, deletedAt: null,
-          copies: [{ platform: 'Steam (PC)', price: 24.50 }]
-        },
-        {
-          id: 'g-3', title: 'Hollow Knight', genre: 'Metroidvania', status: 'backlog',
-          rating: null, minutes: 0, lastPlayed: '', cover: '',
-          notes: '',
-          updatedAt: Date.now() - 259200000, deletedAt: null,
-          copies: [{ platform: 'GOG (PC)', price: 7.49 }]
-        },
-        {
-          id: 'g-4', title: 'The Witcher 3', genre: 'Action RPG', status: 'done',
-          rating: 10, minutes: 2400, lastPlayed: '2025-11-04', cover: '',
-          notes: 'Blood and Wine ending completed on Death March.',
-          updatedAt: Date.now() - 345600000, deletedAt: null,
-          copies: [
-            { platform: 'GOG (PC)', price: 14.99 },
-            { platform: 'Switch', price: 29.99 }
-          ]
-        }
-      ]
+      games: []
     });
 
     let state = loadState();
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return seedState();
+        if (!raw) return emptyState();
         const parsed = JSON.parse(raw);
         return { settings: parsed.settings || { apiKey: '', apiKeyUpdatedAt: 0 }, games: parsed.games || [] };
-      } catch { return seedState(); }
+      } catch { return emptyState(); }
     }
     function persist() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -658,6 +640,7 @@
       });
       document.querySelectorAll('nav.bottom-nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       document.getElementById('viewSelect').value = tab;
+      window.scrollTo(0, 0);
       render();
     }
 
@@ -699,9 +682,12 @@
     function deleteGame(id) {
       const g = state.games.find(x => x.id === id);
       if (!g) return;
+      if (!confirm(`Delete "${g.title}"?`)) return;
       g.deletedAt = Date.now();
       g.updatedAt = g.deletedAt;
-      persist(); render();
+      persist();
+      closeDetail();
+      render();
     }
 
     function filteredGames() {
@@ -753,11 +739,11 @@
       const ratingLabel = isRated(g) ? `${g.rating}/10` : 'Unrated';
       const cover = g.cover || placeholderCover();
       return `
-        <div class="game-card">
-          <img class="cover" src="${esc(cover)}" alt="" onclick="openDetail('${esc(g.id)}')" />
+        <div class="game-card" onclick="openDetail('${esc(g.id)}')">
+          <img class="cover" src="${esc(cover)}" alt="" />
           <div>
             <div class="title-row">
-              <strong class="title-link" onclick="openDetail('${esc(g.id)}')">${esc(g.title)}</strong>
+              <strong class="title-link">${esc(g.title)}</strong>
               <span class="badge">${esc(g.genre || 'No genre')}</span>
               <span class="badge">${esc(g.status)}</span>
               ${dupBadge}
@@ -766,10 +752,6 @@
             <div class="meta">
               ${fmtHours(g.minutes)} · ${price.toFixed(2)} € · <strong>${eurPerHour(g)}</strong> · Rating: ${ratingLabel} · ${esc(plats)}
             </div>
-          </div>
-          <div class="actions">
-            <button class="small" onclick="openEditor('${esc(g.id)}')">Edit</button>
-            <button class="small danger" onclick="deleteGame('${esc(g.id)}')">×</button>
           </div>
         </div>
       `;
@@ -834,7 +816,10 @@
         <div class="kpi"><div class="label">Overall Rating</div><div class="val">${overallRatingVal}</div><div class="sub">${overallRatingSub}</div></div>
         <div class="kpi"><div class="label">Total Spent</div><div class="val">${totalEur.toFixed(2)} €</div><div class="sub">Avg: ${avgEurH}</div></div>
       `;
-      document.getElementById('gameList').innerHTML = list.map(gameCardHtml).join('') || '<p class="meta">No games found.</p>';
+      const emptyMsg = active.length === 0
+        ? '<p class="meta">Your library is empty. Click <strong>+ Add Game</strong> or import a JSON file in the NAS tab.</p>'
+        : '<p class="meta">No games match your current filters.</p>';
+      document.getElementById('gameList').innerHTML = list.map(gameCardHtml).join('') || emptyMsg;
 
       const backlog = active.filter(g => g.status === 'backlog');
       document.getElementById('backlogList').innerHTML = backlog.map(gameCardHtml).join('') || '<p class="meta">Backlog is empty.</p>';
@@ -941,14 +926,17 @@
 
       const cover = g.cover || placeholderCover();
       document.getElementById('detailContent').innerHTML = `
-        <div style="display:flex; gap:12px; align-items:center; margin-bottom:12px;">
+        <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
           <img src="${esc(cover)}" style="width:92px; height:62px; object-fit:cover; border-radius:8px; border:1px solid var(--border);" alt="" />
-          <div style="flex:1;">
+          <div style="flex:1; min-width:160px;">
             <h3 style="margin:0;">${esc(g.title)}</h3>
             <div class="meta">${esc(g.genre || 'No genre')} · ${esc(g.status)} · Last played: ${esc(g.lastPlayed || 'Never')}</div>
           </div>
-          <button class="small primary" onclick="closeDetail(); openEditor('${esc(g.id)}')">Edit</button>
-          <button class="small" onclick="closeDetail()">Close</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="small primary" onclick="closeDetail(); openEditor('${esc(g.id)}')">Edit</button>
+            <button class="small danger" onclick="deleteGame('${esc(g.id)}')">Delete</button>
+            <button class="small" onclick="closeDetail()">Close</button>
+          </div>
         </div>
 
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">${badges.join('')}</div>
