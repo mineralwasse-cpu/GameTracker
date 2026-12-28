@@ -2,8 +2,18 @@
 <html lang="en" data-theme="midnight">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>GameTracker</title>
+
+  <!-- iPhone / iOS Homescreen & PWA Meta Tags -->
+  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GameTracker" />
+  <meta name="theme-color" id="metaThemeColor" content="#0f1218" />
+
   <style>
     :root, [data-theme="midnight"] {
       --bg: #0f1218;
@@ -72,13 +82,21 @@
       --header-bg: rgba(20,17,15,.92);
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      background: var(--bg);
+      overscroll-behavior-y: none;
+    }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
       color: var(--text);
-      padding-bottom: 76px;
+      padding-bottom: calc(76px + env(safe-area-inset-bottom));
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
     }
 
     /* Welcome / Splash Screen */
@@ -97,7 +115,7 @@
       flex-direction: column;
       justify-content: flex-end;
       align-items: center;
-      padding: 24px 20px 15vh;
+      padding: calc(24px + env(safe-area-inset-top)) 20px calc(15vh + env(safe-area-inset-bottom));
       transition: opacity .35s ease, visibility .35s ease;
     }
     #welcomeScreen.hidden {
@@ -132,9 +150,11 @@
 
     header {
       position: sticky; top: 0; z-index: 10;
-      background: var(--header-bg); backdrop-filter: blur(8px);
+      background: var(--header-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
       display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
     }
     header h1 { font-size: 1.05rem; margin: 0; margin-right: auto; }
@@ -146,7 +166,10 @@
       background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
       border-radius: 8px; padding: 8px 10px; font-size: .9rem; font-family: inherit;
     }
-    button { cursor: pointer; font-weight: 600; }
+    button {
+      cursor: pointer; font-weight: 600;
+      -webkit-touch-callout: none; user-select: none;
+    }
     button.primary { background: var(--accent); border-color: var(--accent); color: #0b0d12; }
     button.good { background: rgba(46,204,113,.16); border-color: var(--accent-2); color: var(--accent-2); }
     button.danger { background: rgba(231,76,60,.16); border-color: var(--danger); color: #ff9f94; }
@@ -228,11 +251,14 @@
 
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none;
-      align-items: center; justify-content: center; padding: 14px; z-index: 30;
+      align-items: center; justify-content: center;
+      padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+      z-index: 30;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      width: min(700px, 100%); max-height: 90vh; overflow: auto;
+      width: min(700px, 100%); max-height: 88vh; overflow: auto;
+      -webkit-overflow-scrolling: touch;
       background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px;
     }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -272,9 +298,10 @@
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
       display: grid; grid-template-columns: repeat(4, 1fr);
       background: var(--panel); border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom);
     }
     nav.bottom-nav button {
-      border: 0; border-radius: 0; background: transparent; padding: 11px 6px; color: var(--muted); font-size: .82rem;
+      border: 0; border-radius: 0; background: transparent; padding: 12px 6px; color: var(--muted); font-size: .82rem;
     }
     nav.bottom-nav button.active {
       color: var(--text);
@@ -288,6 +315,8 @@
       .grid-2 { grid-template-columns: 1fr; }
       .game-card { grid-template-columns: 58px 1fr; }
       .actions { grid-column: 1 / -1; justify-content: flex-start; }
+      input, select, textarea { font-size: 16px; }
+      select.small { font-size: .85rem; }
     }
   </style>
 </head>
@@ -509,6 +538,13 @@
   <script>
     const STORAGE_KEY = 'gametracker_demo_en_v4';
     const THEME_KEY = 'gametracker_theme_v1';
+    const THEME_BG = {
+      midnight: '#0f1218',
+      oled: '#000000',
+      cyberpunk: '#0b0714',
+      retro: '#07100a',
+      ember: '#14110f'
+    };
     const PALETTE = ['#4f8cff', '#2ecc71', '#f39c12', '#e74c3c', '#9b59b6', '#1abc9c', '#e67e22', '#7f8c8d'];
     let currentTab = 'library';
     let editingId = null;
@@ -524,6 +560,8 @@
       const chosen = valid.includes(theme) ? theme : 'midnight';
       document.documentElement.setAttribute('data-theme', chosen);
       document.getElementById('themeSelect').value = chosen;
+      const meta = document.getElementById('metaThemeColor');
+      if (meta) meta.setAttribute('content', THEME_BG[chosen] || '#0f1218');
       localStorage.setItem(THEME_KEY, chosen);
     }
 
