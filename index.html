@@ -1,785 +1,927 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Game Tracker" />
-  <title>Game Tracker</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <style>
-    html { background: #070b14; }
-    body { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    .chip-active { background: #2563eb; border-color: #3b82f6; color: #fff; }
-  </style>
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+ <meta name="apple-mobile-web-app-capable" content="yes" />
+ <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+ <meta name="apple-mobile-web-app-title" content="Game Tracker" />
+ <title>Game Tracker</title>
+ <script src="https://cdn.tailwindcss.com"></script>
+ <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+ <style>
+ html { background: #070b14; }
+ body { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+ .chip-active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+ </style>
 </head>
 <body class="bg-[#070b14] text-slate-100 min-h-screen pb-24 md:pb-10">
 
-  <!-- Top Header -->
-  <header class="sticky top-0 z-30 bg-[#0b1220]/95 backdrop-blur border-b border-slate-800/80">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-sm">GT</div>
-        <div>
-          <h1 class="text-lg font-bold tracking-tight leading-none">GAME TRACKER</h1>
-          <p class="text-[11px] text-slate-400 mt-0.5">Local-first · Device: <span id="deviceLabel" class="font-mono text-slate-300"></span></p>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700/80 rounded-lg px-2 py-1 text-xs">
-          <span class="text-slate-400">Role:</span>
-          <select id="selRole" class="bg-transparent text-slate-100 font-medium focus:outline-none">
-            <option value="pc" class="bg-slate-900">PC</option>
-            <option value="iphone" class="bg-slate-900">iPhone</option>
-          </select>
-        </div>
-        <button id="btnExport" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium transition">Export JSON</button>
-        <label class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium cursor-pointer transition">
-          Merge JSON
-          <input id="fileImport" type="file" accept=".json,application/json" class="hidden" />
-        </label>
-        <button id="btnOpenSettings" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs" title="Settings">⚙️</button>
-      </div>
-    </div>
-
-    <!-- Tabs -->
-    <div class="max-w-7xl mx-auto px-4 flex items-center gap-6 border-t border-slate-800/60 text-sm">
-      <button data-tab="library" class="tab-btn py-2.5 border-b-2 border-blue-500 text-blue-400 font-medium">Library</button>
-      <button data-tab="analytics" class="tab-btn py-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-200 font-medium">Analytics</button>
-      <button data-tab="sync" class="tab-btn py-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-200 font-medium">Sync & Data</button>
-    </div>
-  </header>
-
-  <main class="max-w-7xl mx-auto px-4 pt-5 space-y-5">
-
-    <!-- Status Toast -->
-    <div id="toast" class="hidden rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 px-4 py-2 text-xs"></div>
-
-    <!-- TAB 1: LIBRARY -->
-    <section id="tab-library" class="space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2 flex-1">
-          <input id="searchInput" type="text" placeholder="Search games, genres, launchers..." class="w-full sm:w-72 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
-          <select id="filterStatus" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
-            <option value="all">All Statuses</option>
-            <option value="Purchased">Purchased</option>
-            <option value="Playing">Playing</option>
-            <option value="Completed">Completed</option>
-            <option value="Backlog">Backlog</option>
-          </select>
-          <select id="filterLauncher" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
-            <option value="all">All Launchers</option>
-            <option value="Steam">Steam</option>
-            <option value="PlayStation">PlayStation</option>
-            <option value="Nintendo">Nintendo</option>
-            <option value="Epic Games">Epic Games</option>
-            <option value="Battle.net">Battle.net</option>
-          </select>
-        </div>
-        <button id="btnAddGame" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-sm font-semibold shadow-lg shadow-blue-900/30 transition">+ Add Game</button>
-      </div>
-
-      <!-- Desktop Table -->
-      <div class="hidden md:block bg-[#0d1526] border border-slate-800 rounded-xl overflow-x-auto">
-        <table class="w-full text-sm text-left">
-          <thead class="border-b border-slate-800 text-slate-400 text-xs uppercase tracking-wider">
-            <tr>
-              <th class="py-3 px-4">Game</th>
-              <th class="py-3 px-4">Launcher(s)</th>
-              <th class="py-3 px-4">Status</th>
-              <th class="py-3 px-4">Rating</th>
-              <th class="py-3 px-4">Playtime</th>
-              <th class="py-3 px-4">Cost/h</th>
-              <th class="py-3 px-4">Last Played</th>
-              <th class="py-3 px-4 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody id="desktopTableBody" class="divide-y divide-slate-800/70"></tbody>
-        </table>
-      </div>
-
-      <!-- Mobile Cards -->
-      <div id="mobileCards" class="md:hidden grid grid-cols-1 gap-3"></div>
-
-      <!-- Empty State -->
-      <div id="emptyState" class="hidden text-center py-12 bg-[#0d1526] border border-dashed border-slate-800 rounded-xl">
-        <p class="text-slate-300 font-medium">No games in your library yet.</p>
-        <p class="text-slate-500 text-sm mt-1">Click <strong>+ Add Game</strong> to add your first title.</p>
-      </div>
-    </section>
-
-    <!-- TAB 2: ANALYTICS -->
-    <section id="tab-analytics" class="hidden space-y-5">
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-4">
-          <p class="text-xs text-slate-400">Total Playtime</p>
-          <p id="kpiPlaytime" class="text-2xl font-bold mt-1">0.0 h</p>
-        </div>
-        <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-4">
-          <p class="text-xs text-slate-400">Total Spent</p>
-          <p id="kpiSpent" class="text-2xl font-bold mt-1">€0.00</p>
-        </div>
-        <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-4">
-          <p class="text-xs text-slate-400">Avg. Cost / Hour</p>
-          <p id="kpiCph" class="text-2xl font-bold mt-1">—</p>
-        </div>
-        <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-4">
-          <p class="text-xs text-slate-400">Library Count</p>
-          <p id="kpiCount" class="text-2xl font-bold mt-1">0</p>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-4">
-          <h2 class="text-sm font-semibold text-slate-200 mb-3">Playtime by Genre (hours)</h2>
-          <div class="relative h-64"><canvas id="chartGenre"></canvas></div>
-        </div>
-        <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-4">
-          <h2 class="text-sm font-semibold text-slate-200 mb-3">Launcher Breakdown (games)</h2>
-          <div class="relative h-64"><canvas id="chartLauncher"></canvas></div>
-        </div>
-      </div>
-
-      <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-4">
-        <h2 class="text-sm font-semibold text-slate-200 mb-3">Cost per Hour (€/h) Breakdown</h2>
-        <div id="cphList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-      </div>
-    </section>
-
-    <!-- TAB 3: SYNC & DATA -->
-    <section id="tab-sync" class="hidden space-y-4">
-      <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-5 space-y-3">
-        <h2 class="text-base font-semibold">FRITZ!NAS / File Sync Workflow</h2>
-        <ol class="list-decimal list-inside text-sm text-slate-300 space-y-1.5">
-          <li>Set your role in the top bar (<strong>PC</strong> or <strong>iPhone</strong>) so export filenames stay clearly separated.</li>
-          <li>Click <strong>Export JSON</strong> to download a timestamped bundle (e.g. <code class="text-blue-300">game-tracker-iphone-2026-12-28.json</code>) and store it on your FRITZ!NAS.</li>
-          <li>On the other device, click <strong>Merge JSON</strong> and select that file. Entries merge automatically using <code class="text-blue-300">uuid</code>, <code class="text-blue-300">updated_at</code>, and deletion tombstones.</li>
-        </ol>
-        <div class="pt-2 flex flex-wrap gap-2 text-xs text-slate-400">
-          <span>Last Export: <strong id="lastExportLabel" class="text-slate-200">Never</strong></span>
-          <span>·</span>
-          <span>Last Merge: <strong id="lastMergeLabel" class="text-slate-200">Never</strong></span>
-        </div>
-      </div>
-
-      <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-5 space-y-3">
-        <h2 class="text-base font-semibold">Danger Zone</h2>
-        <p class="text-sm text-slate-400">All data lives locally inside this browser's storage. Export a backup before clearing.</p>
-        <button id="btnClearAll" class="px-3 py-2 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 text-xs font-medium">Clear Local Library</button>
-      </div>
-    </section>
-  </main>
-
-  <!-- Mobile Floating Add Button -->
-  <button id="fabAdd" class="md:hidden fixed bottom-6 right-5 z-20 w-14 h-14 rounded-full bg-blue-600 hover:bg-blue-500 shadow-xl shadow-blue-950/60 flex items-center justify-center text-2xl font-bold">+</button>
-
-  <!-- Slide-out Add/Edit Game Drawer -->
-  <div id="drawerBackdrop" class="hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-sm flex justify-end">
-    <div class="w-full max-w-md bg-[#0b1220] border-l border-slate-800 h-full overflow-y-auto p-5 space-y-5">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <h2 id="drawerTitle" class="text-lg font-bold">Add New Game</h2>
-        <button id="btnCloseDrawer" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
-      </div>
-
-      <form id="gameForm" class="space-y-4">
-        <input type="hidden" id="editUuid" />
-
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Title *</label>
-          <input id="inpTitle" type="text" required placeholder="e.g. Elden Ring" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
-        </div>
-
-        <div class="flex gap-2">
-          <div class="flex-1">
-            <label class="block text-xs text-slate-400 mb-1">Genre</label>
-            <input id="inpGenre" type="text" placeholder="Auto or manual" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
-          </div>
-          <div class="flex items-end">
-            <button type="button" id="btnFetchRawg" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium whitespace-nowrap">RAWG Fetch</button>
-          </div>
-        </div>
-        <label class="inline-flex items-center gap-2 text-xs text-slate-400">
-          <input id="inpGenreLock" type="checkbox" class="rounded bg-slate-950 border-slate-700" />
-          Lock genre (protect manual genre during JSON merge)
-        </label>
-
-        <!-- Multi-select Launchers + Price per Launcher -->
-        <div class="space-y-2">
-          <label class="block text-xs text-slate-400">Launchers & Price (€ per Launcher)</label>
-          <div id="launcherRows" class="space-y-2"></div>
-        </div>
-
-        <!-- Multi-select Status -->
-        <div>
-          <label class="block text-xs text-slate-400 mb-1.5">Status (multi-select)</label>
-          <div id="statusChips" class="flex flex-wrap gap-2"></div>
-        </div>
-
-        <!-- Playtime Input Mode -->
-        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-slate-300">Playtime Input</span>
-            <div class="flex rounded-lg overflow-hidden border border-slate-700 text-xs">
-              <button type="button" id="modeDecimal" class="px-2.5 py-1 bg-blue-600 text-white">Decimal (h)</button>
-              <button type="button" id="modeHm" class="px-2.5 py-1 bg-slate-950 text-slate-400">Hours + Mins</button>
-            </div>
-          </div>
-
-          <div id="wrapDecimal">
-            <input id="inpHoursDecimal" type="number" step="0.1" min="0" placeholder="e.g. 9.6" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <div id="wrapHm" class="hidden grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-[11px] text-slate-400 mb-1">Hours</label>
-              <input id="inpHoursInt" type="number" min="0" step="1" placeholder="9" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-slate-400 mb-1">Minutes</label>
-              <input id="inpMinsInt" type="number" min="0" max="59" step="1" placeholder="36" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-            </div>
-          </div>
-          <p class="text-[11px] text-slate-400">Preview: <strong id="playtimePreview" class="text-slate-200">0.0 h</strong></p>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Last Played</label>
-            <input id="inpLastPlayed" type="date" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Rating: <strong id="ratingVal" class="text-amber-400">8.0</strong> / 10</label>
-            <input id="inpRating" type="range" min="0" max="10" step="0.5" value="8" class="w-full accent-blue-500 mt-2" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Cover Image URL</label>
-          <input id="inpCover" type="url" placeholder="https://..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-        </div>
-
-        <div class="flex gap-2 pt-2">
-          <button type="submit" class="flex-1 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-sm font-semibold">Save Game</button>
-          <button type="button" id="btnCancelDrawer" class="px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm">Cancel</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Settings Modal -->
-  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-[#0b1220] border border-slate-800 rounded-xl p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold">Settings</h2>
-        <button id="btnCloseSettings" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
-      </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Optional RAWG API Key (stored only in this browser)</label>
-        <input id="inpApiKey" type="password" placeholder="Paste your RAWG key..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-        <p class="text-[11px] text-slate-500 mt-1">Used to auto-fill genres and cover images when clicking RAWG Fetch.</p>
-      </div>
-      <div class="flex justify-end gap-2">
-        <button id="btnSaveSettings" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold">Save</button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const LAUNCHERS = ["Steam", "PlayStation", "Nintendo", "Epic Games", "Battle.net"];
-    const STATUSES = ["Purchased", "Playing", "Completed", "Backlog"];
-    const STORAGE_KEY = "gt_v2_games";
-    const CFG_KEY = "gt_v2_cfg";
-    const DEVICE_KEY = "gt_v2_device";
-    const ROLE_KEY = "gt_v2_role";
-    const META_KEY = "gt_v2_meta";
-
-    const getDeviceId = () => {
-      let id = localStorage.getItem(DEVICE_KEY);
-      if (!id) { id = "dev-" + crypto.randomUUID().slice(0, 8); localStorage.setItem(DEVICE_KEY, id); }
-      return id;
-    };
-    const loadGames = () => JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    const saveGames = (list) => localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-    const loadCfg = () => JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
-    const loadMeta = () => JSON.parse(localStorage.getItem(META_KEY) || "{}");
-    const saveMeta = (m) => localStorage.setItem(META_KEY, JSON.stringify(m));
-
-    function showToast(msg, isError = false) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.className = `rounded-lg border px-4 py-2 text-xs ${isError ? "border-rose-500/40 bg-rose-500/10 text-rose-300" : "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"}`;
-      el.classList.remove("hidden");
-      setTimeout(() => el.classList.add("hidden"), 3500);
-    }
-
-    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-    const fmtHours = (mins) => `${((Number(mins) || 0) / 60).toFixed(1)} h`;
-    const totalSpent = (g) => (g.purchases || []).reduce((acc, p) => acc + (Number(p.price_eur) || 0), 0);
-    function fmtCph(g) {
-      const hrs = (Number(g.playtime_minutes) || 0) / 60;
-      const spent = totalSpent(g);
-      if (hrs <= 0) return "—";
-      if (spent <= 0) return "Free";
-      return `€${(spent / hrs).toFixed(2)}/h`;
-    }
-
-    function statusBadgeClass(st) {
-      if (st === "Purchased") return "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
-      if (st === "Playing") return "bg-sky-500/15 text-sky-300 border-sky-500/30";
-      if (st === "Completed") return "bg-purple-500/15 text-purple-300 border-purple-500/30";
-      return "bg-amber-500/15 text-amber-300 border-amber-500/30";
-    }
-
-    function coverHtml(g, size = "w-10 h-12") {
-      if (g.cover_url) {
-        return `<img src="${esc(g.cover_url)}" alt="${esc(g.title)}" class="${size} rounded object-cover border border-slate-700 shrink-0" onerror="this.style.display='none'" />`;
-      }
-      const initials = (g.title || "?").slice(0, 2).toUpperCase();
-      return `<div class="${size} rounded bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-slate-400 shrink-0">${esc(initials)}</div>`;
-    }
-
-    // Tabs
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const target = btn.dataset.tab;
-        document.querySelectorAll(".tab-btn").forEach(b => {
-          const active = b.dataset.tab === target;
-          b.className = `tab-btn py-2.5 border-b-2 font-medium ${active ? "border-blue-500 text-blue-400" : "border-transparent text-slate-400 hover:text-slate-200"}`;
-        });
-        ["library", "analytics", "sync"].forEach(t => {
-          document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== target);
-        });
-        if (target === "analytics") renderAnalytics();
-      });
-    });
-
-    // Build Drawer Launcher Rows & Status Chips
-    let selectedStatuses = new Set(["Purchased"]);
-    let playtimeMode = "decimal";
-
-    function buildLauncherRows(existingPurchases = []) {
-      const map = new Map(existingPurchases.map(p => [p.launcher, p.price_eur]));
-      const wrap = document.getElementById("launcherRows");
-      wrap.innerHTML = LAUNCHERS.map(l => {
-        const checked = map.has(l);
-        const price = checked ? (map.get(l) ?? "") : "";
-        return `
-          <div class="flex items-center justify-between gap-2 bg-slate-900/60 border border-slate-800 rounded-lg px-3 py-1.5">
-            <label class="inline-flex items-center gap-2 text-sm flex-1 cursor-pointer">
-              <input type="checkbox" class="launcher-cb rounded bg-slate-950 border-slate-700" data-launcher="${l}" ${checked ? "checked" : ""} />
-              <span>${l}</span>
-            </label>
-            <div class="flex items-center gap-1">
-              <span class="text-xs text-slate-500">€</span>
-              <input type="number" step="0.01" min="0" placeholder="0.00" value="${price}" data-price-for="${l}" class="w-20 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-right" />
-            </div>
-          </div>`;
-      }).join("");
-    }
-
-    function renderStatusChips() {
-      const wrap = document.getElementById("statusChips");
-      wrap.innerHTML = STATUSES.map(st => {
-        const active = selectedStatuses.has(st);
-        return `<button type="button" data-status="${st}" class="px-3 py-1 rounded-full border text-xs font-medium transition ${active ? "chip-active" : "bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500"}">${st}</button>`;
-      }).join("");
-      wrap.querySelectorAll("button").forEach(b => {
-        b.addEventListener("click", () => {
-          const st = b.dataset.status;
-          selectedStatuses.has(st) ? selectedStatuses.delete(st) : selectedStatuses.add(st);
-          renderStatusChips();
-        });
-      });
-    }
-
-    function getPlaytimeMinutesFromForm() {
-      if (playtimeMode === "decimal") {
-        const h = parseFloat(document.getElementById("inpHoursDecimal").value || "0");
-        return Math.max(0, Math.round(h * 60));
-      }
-      const h = parseInt(document.getElementById("inpHoursInt").value || "0", 10);
-      const m = parseInt(document.getElementById("inpMinsInt").value || "0", 10);
-      return Math.max(0, h * 60 + m);
-    }
-
-    function updatePlaytimePreview() {
-      document.getElementById("playtimePreview").textContent = fmtHours(getPlaytimeMinutesFromForm());
-    }
-
-    document.getElementById("modeDecimal").addEventListener("click", () => {
-      playtimeMode = "decimal";
-      document.getElementById("modeDecimal").className = "px-2.5 py-1 bg-blue-600 text-white";
-      document.getElementById("modeHm").className = "px-2.5 py-1 bg-slate-950 text-slate-400";
-      document.getElementById("wrapDecimal").classList.remove("hidden");
-      document.getElementById("wrapHm").classList.add("hidden");
-      updatePlaytimePreview();
-    });
-    document.getElementById("modeHm").addEventListener("click", () => {
-      playtimeMode = "hm";
-      document.getElementById("modeHm").className = "px-2.5 py-1 bg-blue-600 text-white";
-      document.getElementById("modeDecimal").className = "px-2.5 py-1 bg-slate-950 text-slate-400";
-      document.getElementById("wrapHm").classList.remove("hidden");
-      document.getElementById("wrapDecimal").classList.add("hidden");
-      updatePlaytimePreview();
-    });
-    ["inpHoursDecimal", "inpHoursInt", "inpMinsInt"].forEach(id => {
-      document.getElementById(id).addEventListener("input", updatePlaytimePreview);
-    });
-    document.getElementById("inpRating").addEventListener("input", (e) => {
-      document.getElementById("ratingVal").textContent = Number(e.target.value).toFixed(1);
-    });
-
-    // Drawer open/close
-    function openDrawer(game = null) {
-      document.getElementById("drawerBackdrop").classList.remove("hidden");
-      if (game) {
-        document.getElementById("drawerTitle").textContent = "Edit Game";
-        document.getElementById("editUuid").value = game.uuid;
-        document.getElementById("inpTitle").value = game.title || "";
-        document.getElementById("inpGenre").value = game.genre || "";
-        document.getElementById("inpGenreLock").checked = game.genre_source === "manual";
-        document.getElementById("inpLastPlayed").value = game.last_played_at || "";
-        document.getElementById("inpRating").value = game.rating ?? 8;
-        document.getElementById("ratingVal").textContent = Number(game.rating ?? 8).toFixed(1);
-        document.getElementById("inpCover").value = game.cover_url || "";
-        const mins = Number(game.playtime_minutes) || 0;
-        document.getElementById("inpHoursDecimal").value = (mins / 60).toFixed(1);
-        document.getElementById("inpHoursInt").value = Math.floor(mins / 60);
-        document.getElementById("inpMinsInt").value = mins % 60;
-        selectedStatuses = new Set(game.statuses || []);
-        buildLauncherRows(game.purchases || []);
-      } else {
-        document.getElementById("drawerTitle").textContent = "Add New Game";
-        document.getElementById("gameForm").reset();
-        document.getElementById("editUuid").value = "";
-        document.getElementById("ratingVal").textContent = "8.0";
-        selectedStatuses = new Set(["Purchased"]);
-        buildLauncherRows([]);
-      }
-      renderStatusChips();
-      updatePlaytimePreview();
-    }
-    const closeDrawer = () => document.getElementById("drawerBackdrop").classList.add("hidden");
-    document.getElementById("btnAddGame").addEventListener("click", () => openDrawer());
-    document.getElementById("fabAdd").addEventListener("click", () => openDrawer());
-    document.getElementById("btnCloseDrawer").addEventListener("click", closeDrawer);
-    document.getElementById("btnCancelDrawer").addEventListener("click", closeDrawer);
-
-    // RAWG Fetch
-    document.getElementById("btnFetchRawg").addEventListener("click", async () => {
-      const title = document.getElementById("inpTitle").value.trim();
-      const key = loadCfg().rawgKey;
-      if (!title) return showToast("Enter a title first.", true);
-      if (!key) return showToast("Add your RAWG API key in Settings (⚙️).", true);
-      try {
-        const res = await fetch(`https://api.rawg.io/api/games?key=${encodeURIComponent(key)}&search=${encodeURIComponent(title)}&page_size=1`);
-        if (!res.ok) throw new Error();
-        const data = await res.json();
-        const item = data.results?.[0];
-        if (!item) return showToast("No match found on RAWG.", true);
-        if (!document.getElementById("inpGenreLock").checked && item.genres?.[0]?.name) {
-          document.getElementById("inpGenre").value = item.genres[0].name;
-        }
-        if (item.background_image && !document.getElementById("inpCover").value) {
-          document.getElementById("inpCover").value = item.background_image;
-        }
-        showToast(`Fetched metadata for "${item.name}".`);
-      } catch {
-        showToast("RAWG request failed. Check key or connection.", true);
-      }
-    });
-
-    // Save Game
-    document.getElementById("gameForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const title = document.getElementById("inpTitle").value.trim();
-      if (!title) return;
-
-      const purchases = [];
-      document.querySelectorAll(".launcher-cb:checked").forEach(cb => {
-        const l = cb.dataset.launcher;
-        const priceEl = document.querySelector(`[data-price-for="${l}"]`);
-        purchases.push({ launcher: l, price_eur: parseFloat(priceEl?.value || "0") || 0 });
-      });
-
-      const genreVal = document.getElementById("inpGenre").value.trim() || "Other";
-      const genreLocked = document.getElementById("inpGenreLock").checked;
-      const now = new Date().toISOString();
-      const editUuid = document.getElementById("editUuid").value;
-
-      const entry = {
-        uuid: editUuid || crypto.randomUUID(),
-        title,
-        genre: genreVal,
-        genre_source: genreLocked ? "manual" : "auto",
-        cover_url: document.getElementById("inpCover").value.trim(),
-        purchases,
-        statuses: [...selectedStatuses],
-        playtime_minutes: getPlaytimeMinutesFromForm(),
-        rating: parseFloat(document.getElementById("inpRating").value || "0"),
-        last_played_at: document.getElementById("inpLastPlayed").value || "",
-        updated_at: now,
-        deleted_at: null
-      };
-
-      const games = loadGames();
-      if (editUuid) {
-        saveGames(games.map(g => g.uuid === editUuid ? entry : g));
-        showToast(`Updated "${title}".`);
-      } else {
-        games.push(entry);
-        saveGames(games);
-        showToast(`Added "${title}".`);
-      }
-      closeDrawer();
-      renderLibrary();
-    });
-
-    window.editGame = (uuid) => {
-      const g = loadGames().find(x => x.uuid === uuid);
-      if (g) openDrawer(g);
-    };
-    window.deleteGame = (uuid) => {
-      const now = new Date().toISOString();
-      saveGames(loadGames().map(g => g.uuid === uuid ? { ...g, deleted_at: now, updated_at: now } : g));
-      showToast("Game removed (tombstone saved for sync).");
-      renderLibrary();
-    };
-
-    // Render Library
-    function getFilteredGames() {
-      const q = document.getElementById("searchInput").value.trim().toLowerCase();
-      const st = document.getElementById("filterStatus").value;
-      const ln = document.getElementById("filterLauncher").value;
-      return loadGames().filter(g => {
-        if (g.deleted_at) return false;
-        if (st !== "all" && !(g.statuses || []).includes(st)) return false;
-        if (ln !== "all" && !(g.purchases || []).some(p => p.launcher === ln)) return false;
-        if (q) {
-          const hay = `${g.title} ${g.genre} ${(g.purchases || []).map(p => p.launcher).join(" ")}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
-    }
-
-    function renderLibrary() {
-      const list = getFilteredGames();
-      const tbody = document.getElementById("desktopTableBody");
-      const cards = document.getElementById("mobileCards");
-      document.getElementById("emptyState").classList.toggle("hidden", list.length > 0);
-
-      tbody.innerHTML = list.map(g => `
-        <tr class="hover:bg-slate-800/30 transition">
-          <td class="py-3 px-4">
-            <div class="flex items-center gap-3">
-              ${coverHtml(g)}
-              <div>
-                <div class="font-semibold text-slate-100">${esc(g.title)}</div>
-                <div class="text-xs text-slate-400">${esc(g.genre)}</div>
-              </div>
-            </div>
-          </td>
-          <td class="py-3 px-4">
-            <div class="flex flex-wrap gap-1">${(g.purchases || []).map(p => `<span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-xs">${esc(p.launcher)}</span>`).join("") || '<span class="text-slate-500 text-xs">—</span>'}</div>
-          </td>
-          <td class="py-3 px-4">
-            <div class="flex flex-wrap gap-1">${(g.statuses || []).map(s => `<span class="px-2 py-0.5 rounded-full border text-[11px] ${statusBadgeClass(s)}">${esc(s)}</span>`).join("")}</div>
-          </td>
-          <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-xs font-semibold">${Number(g.rating ?? 0).toFixed(1)}/10</span></td>
-          <td class="py-3 px-4 font-medium">${fmtHours(g.playtime_minutes)}</td>
-          <td class="py-3 px-4 text-slate-300">${fmtCph(g)}</td>
-          <td class="py-3 px-4 text-slate-400 text-xs">${g.last_played_at || "—"}</td>
-          <td class="py-3 px-4 text-right space-x-2">
-            <button onclick="editGame('${g.uuid}')" class="text-blue-400 hover:text-blue-300 text-xs font-medium">Edit</button>
-            <button onclick="deleteGame('${g.uuid}')" class="text-rose-400 hover:text-rose-300 text-xs">Delete</button>
-          </td>
-        </tr>`).join("");
-
-      cards.innerHTML = list.map(g => `
-        <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-3.5 space-y-2.5">
-          <div class="flex items-start gap-3">
-            ${coverHtml(g, "w-14 h-16")}
-            <div class="flex-1 min-w-0">
-              <div class="flex items-start justify-between gap-2">
-                <h3 class="font-semibold text-sm truncate">${esc(g.title)}</h3>
-                <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[11px] font-semibold shrink-0">${Number(g.rating ?? 0).toFixed(1)}</span>
-              </div>
-              <p class="text-xs text-slate-400">${esc(g.genre)}</p>
-              <div class="flex flex-wrap gap-1 mt-1.5">
-                ${(g.purchases || []).map(p => `<span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px]">${esc(p.launcher)}</span>`).join("")}
-              </div>
-            </div>
-          </div>
-          <div class="flex flex-wrap gap-1">
-            ${(g.statuses || []).map(s => `<span class="px-2 py-0.5 rounded-full border text-[10px] ${statusBadgeClass(s)}">${esc(s)}</span>`).join("")}
-          </div>
-          <div class="flex items-center justify-between text-xs text-slate-300 border-t border-slate-800/70 pt-2">
-            <span>⏱ ${fmtHours(g.playtime_minutes)} · ${fmtCph(g)}</span>
-            <span class="text-slate-400">${g.last_played_at || "—"}</span>
-          </div>
-          <div class="flex justify-end gap-3 text-xs pt-0.5">
-            <button onclick="editGame('${g.uuid}')" class="text-blue-400 font-medium">Edit</button>
-            <button onclick="deleteGame('${g.uuid}')" class="text-rose-400">Delete</button>
-          </div>
-        </div>`).join("");
-    }
-
-    ["searchInput", "filterStatus", "filterLauncher"].forEach(id => {
-      document.getElementById(id).addEventListener("input", renderLibrary);
-      document.getElementById(id).addEventListener("change", renderLibrary);
-    });
-
-    // Analytics
-    let genreChart = null, launcherChart = null;
-    function renderAnalytics() {
-      const games = loadGames().filter(g => !g.deleted_at);
-      const totalMins = games.reduce((a, g) => a + (Number(g.playtime_minutes) || 0), 0);
-      const spentAll = games.reduce((a, g) => a + totalSpent(g), 0);
-      const totalHrs = totalMins / 60;
-
-      document.getElementById("kpiPlaytime").textContent = `${totalHrs.toFixed(1)} h`;
-      document.getElementById("kpiSpent").textContent = `€${spentAll.toFixed(2)}`;
-      document.getElementById("kpiCph").textContent = totalHrs > 0 ? `€${(spentAll / totalHrs).toFixed(2)}/h` : "—";
-      document.getElementById("kpiCount").textContent = games.length;
-
-      const byGenre = {};
-      const byLauncher = {};
-      for (const g of games) {
-        const gen = g.genre || "Other";
-        byGenre[gen] = (byGenre[gen] || 0) + (Number(g.playtime_minutes) || 0) / 60;
-        for (const p of (g.purchases || [])) {
-          byLauncher[p.launcher] = (byLauncher[p.launcher] || 0) + 1;
-        }
-      }
-
-      if (genreChart) genreChart.destroy();
-      genreChart = new Chart(document.getElementById("chartGenre"), {
-        type: "bar",
-        data: {
-          labels: Object.keys(byGenre),
-          datasets: [{ label: "Hours", data: Object.values(byGenre).map(v => +v.toFixed(1)), backgroundColor: "#3b82f6", borderRadius: 6 }]
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true, ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } }, x: { ticks: { color: "#94a3b8" }, grid: { display: false } } }
-        }
-      });
-
-      if (launcherChart) launcherChart.destroy();
-      launcherChart = new Chart(document.getElementById("chartLauncher"), {
-        type: "doughnut",
-        data: {
-          labels: Object.keys(byLauncher),
-          datasets: [{ data: Object.values(byLauncher), backgroundColor: ["#3b82f6", "#10b981", "#f59e0b", "#a855f7", "#ef4444"], borderWidth: 0 }]
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { position: "right", labels: { color: "#cbd5e1" } } }
-        }
-      });
-
-      document.getElementById("cphList").innerHTML = games.map(g => `
-        <div class="flex items-center gap-3 bg-slate-900/60 border border-slate-800 rounded-lg p-3">
-          ${coverHtml(g, "w-9 h-11")}
-          <div class="min-w-0 flex-1">
-            <div class="text-sm font-medium truncate">${esc(g.title)}</div>
-            <div class="text-xs text-slate-400">${fmtHours(g.playtime_minutes)} · €${totalSpent(g).toFixed(2)}</div>
-          </div>
-          <div class="text-xs font-semibold text-emerald-300 shrink-0">${fmtCph(g)}</div>
-        </div>`).join("") || `<p class="text-xs text-slate-500">No games to analyze yet.</p>`;
-    }
-
-    // Export / Merge JSON
-    document.getElementById("btnExport").addEventListener("click", () => {
-      const role = document.getElementById("selRole").value;
-      const stamp = new Date().toISOString().slice(0, 10);
-      const bundle = { schema_version: 2, exported_at: new Date().toISOString(), device_id: getDeviceId(), role, games: loadGames() };
-      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `game-tracker-${role}-${stamp}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      const meta = loadMeta();
-      meta.lastExport = new Date().toLocaleString();
-      saveMeta(meta);
-      updateSyncMeta();
-      showToast(`Exported ${a.download}`);
-    });
-
-    document.getElementById("fileImport").addEventListener("change", async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        const incoming = JSON.parse(await file.text());
-        const map = new Map(loadGames().map(g => [g.uuid, g]));
-        let added = 0, updated = 0;
-
-        for (const item of (incoming.games || [])) {
-          const existing = map.get(item.uuid);
-          if (!existing) { map.set(item.uuid, item); added++; continue; }
-          const newer = new Date(item.updated_at || 0) >= new Date(existing.updated_at || 0) ? item : existing;
-          const older = newer === item ? existing : item;
-          const merged = { ...older, ...newer };
-          if (existing.genre_source === "manual" && item.genre_source !== "manual") {
-            merged.genre = existing.genre;
-            merged.genre_source = "manual";
-          }
-          map.set(item.uuid, merged);
-          updated++;
-        }
-
-        saveGames([...map.values()]);
-        const meta = loadMeta();
-        meta.lastMerge = new Date().toLocaleString();
-        saveMeta(meta);
-        updateSyncMeta();
-        renderLibrary();
-        showToast(`Merge complete: ${added} added, ${updated} checked/updated.`);
-      } catch {
-        showToast("Invalid JSON file.", true);
-      }
-      e.target.value = "";
-    });
-
-    // Settings & Init
-    document.getElementById("btnOpenSettings").addEventListener("click", () => {
-      document.getElementById("inpApiKey").value = loadCfg().rawgKey || "";
-      document.getElementById("settingsModal").classList.remove("hidden");
-    });
-    document.getElementById("btnCloseSettings").addEventListener("click", () => document.getElementById("settingsModal").classList.add("hidden"));
-    document.getElementById("btnSaveSettings").addEventListener("click", () => {
-      localStorage.setItem(CFG_KEY, JSON.stringify({ rawgKey: document.getElementById("inpApiKey").value.trim() }));
-      document.getElementById("settingsModal").classList.add("hidden");
-      showToast("Settings saved locally.");
-    });
-
-    document.getElementById("btnClearAll").addEventListener("click", () => {
-      if (confirm("Clear all local games from this browser?")) {
-        saveGames([]);
-        renderLibrary();
-        showToast("Local library cleared.");
-      }
-    });
-
-    function updateSyncMeta() {
-      const m = loadMeta();
-      document.getElementById("lastExportLabel").textContent = m.lastExport || "Never";
-      document.getElementById("lastMergeLabel").textContent = m.lastMerge || "Never";
-    }
-
-    const roleSelect = document.getElementById("selRole");
-    roleSelect.value = localStorage.getItem(ROLE_KEY) || (/iPhone|iPad|iPod/i.test(navigator.userAgent) ? "iphone" : "pc");
-    roleSelect.addEventListener("change", () => localStorage.setItem(ROLE_KEY, roleSelect.value));
-    document.getElementById("deviceLabel").textContent = getDeviceId();
-
-    updateSyncMeta();
-    renderLibrary();
-  </script>
+ <!-- Top Header -->
+ <header class="sticky top-0 z-30 bg-[#0b1220]/95 backdrop-blur border-b border-slate-800/80">
+ <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+ <div class="flex items-center gap-3">
+ <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-sm">GT</div>
+ <div>
+ <h1 class="text-lg font-bold tracking-tight leading-none">GAME TRACKER</h1>
+ <p class="text-[11px] text-slate-400 mt-0.5">Local-first · Device: <span id="deviceLabel" class="font-mono text-slate-300"></span></p>
+ </div>
+ </div>
+
+ <div class="flex flex-wrap items-center gap-2">
+ <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700/80 rounded-lg px-2 py-1 text-xs">
+ <span class="text-slate-400">Role:</span>
+ <select id="selRole" class="bg-transparent text-slate-100 font-medium focus:outline-none">
+ <option value="pc" class="bg-slate-900">PC</option>
+ <option value="iphone" class="bg-slate-900">iPhone</option>
+ </select>
+ </div>
+ <button id="btnExport" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium transition">Export JSON</button>
+ <label class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium cursor-pointer transition">
+ Merge JSON
+ <input id="fileImport" type="file" accept=".json,application/json" class="hidden" />
+ </label>
+ <button id="btnOpenSettings" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs" title="Settings">⚙️</button>
+ </div>
+ </div>
+
+ <!-- Tabs -->
+ <div class="max-w-7xl mx-auto px-4 flex items-center gap-6 border-t border-slate-800/60 text-sm">
+ <button data-tab="library" class="tab-btn py-2.5 border-b-2 border-blue-500 text-blue-400 font-medium">Library</button>
+ <button data-tab="analytics" class="tab-btn py-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-200 font-medium">Analytics</button>
+ <button data-tab="sync" class="tab-btn py-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-200 font-medium">Sync & Data</button>
+ </div>
+ </header>
+
+ <main class="max-w-7xl mx-auto px-4 pt-5 space-y-5">
+
+ <!-- Status Toast -->
+ <div id="toast" class="hidden rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 px-4 py-2 text-xs"></div>
+
+ <!-- TAB 1: LIBRARY -->
+ <section id="tab-library" class="space-y-4">
+ <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+ <div class="flex flex-wrap items-center gap-2 flex-1">
+ <input id="searchInput" type="text" placeholder="Search games, genres, launchers, notes..." class="w-full sm:w-72 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
+ <select id="filterStatus" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+ <option value="all">All Statuses</option>
+ <option value="Purchased">Purchased</option>
+ <option value="Playing">Playing</option>
+ <option value="Completed">Completed</option>
+ <option value="Backlog">Backlog</option>
+ <option value="Season">Season</option>
+ <option value="Multiplayer">Multiplayer</option>
+ <option value="Finished">Finished</option>
+ <option value="100%">100%</option>
+ <option value="Zero">Zero</option>
+ <option value="???">???</option>
+ </select>
+ <select id="filterLauncher" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+ <option value="all">All Launchers</option>
+ <option value="Steam">Steam</option>
+ <option value="PlayStation">PlayStation</option>
+ <option value="Nintendo">Nintendo</option>
+ <option value="Epic Games">Epic Games</option>
+ <option value="Battle.net">Battle.net</option>
+ <option value="Blizzard">Blizzard</option>
+ <option value="Ubisoft">Ubisoft</option>
+ <option value="EA">EA</option>
+ <option value="Own">Own</option>
+ <option value="IDK">IDK</option>
+ <option value="Other">Other</option>
+ </select>
+ </div>
+ <button id="btnAddGame" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-sm font-semibold shadow-lg shadow-blue-900/30 transition">+ Add Game</button>
+ </div>
+
+ <!-- Desktop Table -->
+ <div class="hidden md:block bg-[#0d1526] border border-slate-800 rounded-xl overflow-x-auto">
+ <table class="w-full text-sm text-left">
+ <thead class="border-b border-slate-800 text-slate-400 text-xs uppercase tracking-wider">
+ <tr>
+ <th class="py-3 px-4">Game</th>
+ <th class="py-3 px-4">Launcher(s)</th>
+ <th class="py-3 px-4">Status</th>
+ <th class="py-3 px-4">Rating</th>
+ <th class="py-3 px-4">Playtime</th>
+ <th class="py-3 px-4">Cost/h</th>
+ <th class="py-3 px-4">Last Played</th>
+ <th class="py-3 px-4 text-right">Actions</th>
+ </tr>
+ </thead>
+ <tbody id="desktopTableBody" class="divide-y divide-slate-800/70"></tbody>
+ </table>
+ </div>
+
+ <!-- Mobile Cards -->
+ <div id="mobileCards" class="md:hidden grid grid-cols-1 gap-3"></div>
+
+ <!-- Empty State -->
+ <div id="emptyState" class="hidden text-center py-12 bg-[#0d1526] border border-dashed border-slate-800 rounded-xl">
+ <p class="text-slate-300 font-medium">No games in your library yet.</p>
+ <p class="text-slate-500 text-sm mt-1">Click <strong>+ Add Game</strong> or import a JSON/CSV bundle under <strong>Sync &amp; Data</strong>.</p>
+ </div>
+ </section>
+
+ <!-- TAB 2: ANALYTICS -->
+ <section id="tab-analytics" class="hidden space-y-5">
+ <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+ <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-4">
+ <p class="text-xs text-slate-400">Total Playtime</p>
+ <p id="kpiPlaytime" class="text-2xl font-bold mt-1">0.0 h</p>
+ </div>
+ <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-4">
+ <p class="text-xs text-slate-400">Total Spent</p>
+ <p id="kpiSpent" class="text-2xl font-bold mt-1">€0.00</p>
+ </div>
+ <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-4">
+ <p class="text-xs text-slate-400">Avg. Cost / Hour</p>
+ <p id="kpiCph" class="text-2xl font-bold mt-1">—</p>
+ </div>
+ <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-4">
+ <p class="text-xs text-slate-400">Library Count</p>
+ <p id="kpiCount" class="text-2xl font-bold mt-1">0</p>
+ </div>
+ </div>
+
+ <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+ <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-4">
+ <h2 class="text-sm font-semibold text-slate-200 mb-3">Playtime by Genre (hours)</h2>
+ <div class="relative h-64"><canvas id="chartGenre"></canvas></div>
+ </div>
+ <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-4">
+ <h2 class="text-sm font-semibold text-slate-200 mb-3">Launcher Breakdown (games)</h2>
+ <div class="relative h-64"><canvas id="chartLauncher"></canvas></div>
+ </div>
+ </div>
+
+ <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-4">
+ <h2 class="text-sm font-semibold text-slate-200 mb-3">Cost per Hour (€/h) Breakdown</h2>
+ <div id="cphList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+ </div>
+ </section>
+
+ <!-- TAB 3: SYNC & DATA -->
+ <section id="tab-sync" class="hidden space-y-4">
+ <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-5 space-y-3">
+ <h2 class="text-base font-semibold">FRITZ!NAS / File Sync Workflow</h2>
+ <ol class="list-decimal list-inside text-sm text-slate-300 space-y-1.5">
+ <li>Set your role in the top bar (<strong>PC</strong> or <strong>iPhone</strong>) so export filenames stay clearly separated.</li>
+ <li>Click <strong>Export JSON</strong> to download a timestamped bundle and store it on your FRITZ!NAS.</li>
+ <li>On the other device, click <strong>Merge JSON</strong> and select that file. Entries merge automatically using <code class="text-blue-300">uuid</code>, <code class="text-blue-300">updated_at</code>, and deletion tombstones.</li>
+ </ol>
+ <div class="pt-2 flex flex-wrap gap-2 text-xs text-slate-400">
+ <span>Last Export: <strong id="lastExportLabel" class="text-slate-200">Never</strong></span>
+ <span>·</span>
+ <span>Last Merge: <strong id="lastMergeLabel" class="text-slate-200">Never</strong></span>
+ </div>
+ </div>
+
+ <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-5 space-y-3">
+ <h2 class="text-base font-semibold">Import Google Sheets / Games CSV</h2>
+ <p class="text-sm text-slate-400">Import a <code class="text-blue-300">My_Games_Games.csv</code> export (comma or semicolon separated, German/US numbers and dates). Entries merge cleanly by title &amp; launcher.</p>
+ <div class="flex flex-wrap items-center gap-3">
+ <label class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold cursor-pointer transition">
+ Choose CSV File
+ <input id="fileCsvImport" type="file" accept=".csv,text/csv" class="hidden" />
+ </label>
+ <span id="csvImportSummary" class="text-xs text-slate-400">No CSV imported yet.</span>
+ </div>
+ </div>
+
+ <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-5 space-y-3">
+ <h2 class="text-base font-semibold">Danger Zone</h2>
+ <p class="text-sm text-slate-400">All data lives locally inside this browser's storage. Export a backup before clearing.</p>
+ <button id="btnClearAll" class="px-3 py-2 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 text-xs font-medium">Clear Local Library</button>
+ </div>
+ </section>
+ </main>
+
+ <!-- Mobile Floating Add Button -->
+ <button id="fabAdd" class="md:hidden fixed bottom-6 right-5 z-20 w-14 h-14 rounded-full bg-blue-600 hover:bg-blue-500 shadow-xl shadow-blue-950/60 flex items-center justify-center text-2xl font-bold">+</button>
+
+ <!-- Slide-out Add/Edit Game Drawer -->
+ <div id="drawerBackdrop" class="hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-sm flex justify-end">
+ <div class="w-full max-w-md bg-[#0b1220] border-l border-slate-800 h-full overflow-y-auto p-5 space-y-5">
+ <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+ <h2 id="drawerTitle" class="text-lg font-bold">Add New Game</h2>
+ <button id="btnCloseDrawer" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+ </div>
+
+ <form id="gameForm" class="space-y-4">
+ <input type="hidden" id="editUuid" />
+
+ <div>
+ <label class="block text-xs text-slate-400 mb-1">Title *</label>
+ <input id="inpTitle" type="text" required placeholder="e.g. Elden Ring" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
+ </div>
+
+ <div class="flex gap-2">
+ <div class="flex-1">
+ <label class="block text-xs text-slate-400 mb-1">Genre</label>
+ <input id="inpGenre" type="text" placeholder="Auto or manual" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
+ </div>
+ <div class="flex items-end">
+ <button type="button" id="btnFetchRawg" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium whitespace-nowrap">RAWG Fetch</button>
+ </div>
+ </div>
+ <label class="inline-flex items-center gap-2 text-xs text-slate-400">
+ <input id="inpGenreLock" type="checkbox" class="rounded bg-slate-950 border-slate-700" />
+ Lock genre (protect manual genre during JSON merge)
+ </label>
+
+ <div class="space-y-2">
+ <label class="block text-xs text-slate-400">Launchers &amp; Price (€ per Launcher)</label>
+ <div id="launcherRows" class="space-y-2"></div>
+ </div>
+
+ <div>
+ <label class="block text-xs text-slate-400 mb-1.5">Status (multi-select)</label>
+ <div id="statusChips" class="flex flex-wrap gap-2"></div>
+ </div>
+
+ <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
+ <div class="flex items-center justify-between">
+ <span class="text-xs font-medium text-slate-300">Playtime Input</span>
+ <div class="flex rounded-lg overflow-hidden border border-slate-700 text-xs">
+ <button type="button" id="modeDecimal" class="px-2.5 py-1 bg-blue-600 text-white">Decimal (h)</button>
+ <button type="button" id="modeHm" class="px-2.5 py-1 bg-slate-950 text-slate-400">Hours + Mins</button>
+ </div>
+ </div>
+
+ <div id="wrapDecimal">
+ <input id="inpHoursDecimal" type="number" step="0.1" min="0" placeholder="e.g. 9.6" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+ </div>
+ <div id="wrapHm" class="hidden grid grid-cols-2 gap-2">
+ <div>
+ <label class="block text-[11px] text-slate-400 mb-1">Hours</label>
+ <input id="inpHoursInt" type="number" min="0" step="1" placeholder="9" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+ </div>
+ <div>
+ <label class="block text-[11px] text-slate-400 mb-1">Minutes</label>
+ <input id="inpMinsInt" type="number" min="0" max="59" step="1" placeholder="36" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+ </div>
+ </div>
+ <p class="text-[11px] text-slate-400">Preview: <strong id="playtimePreview" class="text-slate-200">0.0 h</strong></p>
+ </div>
+
+ <div class="grid grid-cols-2 gap-3">
+ <div>
+ <label class="block text-xs text-slate-400 mb-1">Last Played</label>
+ <input id="inpLastPlayed" type="date" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+ </div>
+ <div>
+ <label class="block text-xs text-slate-400 mb-1">Rating: <strong id="ratingVal" class="text-amber-400">8.0</strong> / 10</label>
+ <input id="inpRating" type="range" min="0" max="10" step="0.5" value="8" class="w-full accent-blue-500 mt-2" />
+ </div>
+ </div>
+
+ <div>
+ <label class="block text-xs text-slate-400 mb-1">Cover Image URL</label>
+ <input id="inpCover" type="url" placeholder="https://..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+ </div>
+
+ <div>
+ <label class="block text-xs text-slate-400 mb-1">Upcoming Content / Notes</label>
+ <textarea id="inpNotes" rows="2" placeholder="Notes, DLCs, reminders..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"></textarea>
+ </div>
+ <label class="inline-flex items-center gap-2 text-xs text-slate-400">
+ <input id="inpUnrated" type="checkbox" class="rounded bg-slate-950 border-slate-700" />
+ Mark as Unrated
+ </label>
+
+ <div class="flex gap-2 pt-2">
+ <button type="submit" class="flex-1 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-sm font-semibold">Save Game</button>
+ <button type="button" id="btnCancelDrawer" class="px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm">Cancel</button>
+ </div>
+ </form>
+ </div>
+ </div>
+
+ <!-- Settings Modal -->
+ <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+ <div class="w-full max-w-md bg-[#0b1220] border border-slate-800 rounded-xl p-5 space-y-4">
+ <div class="flex items-center justify-between">
+ <h2 class="text-base font-bold">Settings</h2>
+ <button id="btnCloseSettings" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+ </div>
+ <div>
+ <label class="block text-xs text-slate-400 mb-1">Optional RAWG API Key (stored only in this browser)</label>
+ <input id="inpApiKey" type="password" placeholder="Paste your RAWG key..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+ <p class="text-[11px] text-slate-500 mt-1">Used to auto-fill genres and cover images when clicking RAWG Fetch.</p>
+ </div>
+ <div class="flex justify-end gap-2">
+ <button id="btnSaveSettings" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold">Save</button>
+ </div>
+ </div>
+ </div>
+
+ <script>
+ const LAUNCHERS = ["Steam", "PlayStation", "Nintendo", "Epic Games", "Battle.net", "Blizzard", "Ubisoft", "EA", "Own", "IDK", "Other"];
+ const STATUSES = ["Purchased", "Playing", "Completed", "Backlog", "Season", "Multiplayer", "Finished", "100%", "Zero", "???"];
+ const STORAGE_KEY = "gt_v2_games";
+ const CFG_KEY = "gt_v2_cfg";
+ const DEVICE_KEY = "gt_v2_device";
+ const ROLE_KEY = "gt_v2_role";
+ const META_KEY = "gt_v2_meta";
+
+ const getDeviceId = () => {
+ let id = localStorage.getItem(DEVICE_KEY);
+ if (!id) { id = "dev-" + crypto.randomUUID().slice(0, 8); localStorage.setItem(DEVICE_KEY, id); }
+ return id;
+ };
+ const loadGames = () => JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+ const saveGames = (list) => localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+ const loadCfg = () => JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
+ const loadMeta = () => JSON.parse(localStorage.getItem(META_KEY) || "{}");
+ const saveMeta = (m) => localStorage.setItem(META_KEY, JSON.stringify(m));
+
+ function showToast(msg, isError = false) {
+ const el = document.getElementById("toast");
+ el.textContent = msg;
+ el.className = `rounded-lg border px-4 py-2 text-xs ${isError ? "border-rose-500/40 bg-rose-500/10 text-rose-300" : "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"}`;
+ el.classList.remove("hidden");
+ setTimeout(() => el.classList.add("hidden"), 3500);
+ }
+
+ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+ const fmtHours = (mins) => `${((Number(mins) || 0) / 60).toFixed(1)} h`;
+ const totalSpent = (g) => (g.purchases || []).reduce((acc, p) => acc + (Number(p.price_eur) || 0), 0);
+ function fmtCph(g) {
+ const hrs = (Number(g.playtime_minutes) || 0) / 60;
+ const spent = totalSpent(g);
+ if (hrs <= 0) return "—";
+ if (spent <= 0) return "Free";
+ return `€${(spent / hrs).toFixed(2)}/h`;
+ }
+
+ function statusBadgeClass(st) {
+ if (st === "Purchased" || st === "100%") return "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
+ if (st === "Playing" || st === "Season" || st === "Multiplayer") return "bg-sky-500/15 text-sky-300 border-sky-500/30";
+ if (st === "Completed" || st === "Finished") return "bg-purple-500/15 text-purple-300 border-purple-500/30";
+ return "bg-amber-500/15 text-amber-300 border-amber-500/30";
+ }
+
+ function coverHtml(g, size = "w-10 h-12") {
+ if (g.cover_url) {
+ return `<img src="${esc(g.cover_url)}" alt="${esc(g.title)}" class="${size} rounded object-cover border border-slate-700 shrink-0" onerror="this.style.display='none'" />`;
+ }
+ const initials = (g.title || "?").slice(0, 2).toUpperCase();
+ return `<div class="${size} rounded bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-slate-400 shrink-0">${esc(initials)}</div>`;
+ }
+
+ document.querySelectorAll(".tab-btn").forEach(btn => {
+ btn.addEventListener("click", () => {
+ const target = btn.dataset.tab;
+ document.querySelectorAll(".tab-btn").forEach(b => {
+ const active = b.dataset.tab === target;
+ b.className = `tab-btn py-2.5 border-b-2 font-medium ${active ? "border-blue-500 text-blue-400" : "border-transparent text-slate-400 hover:text-slate-200"}`;
+ });
+ ["library", "analytics", "sync"].forEach(t => {
+ document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== target);
+ });
+ if (target === "analytics") renderAnalytics();
+ });
+ });
+
+ let selectedStatuses = new Set(["Purchased"]);
+ let playtimeMode = "decimal";
+
+ function buildLauncherRows(existingPurchases = []) {
+ const map = new Map(existingPurchases.map(p => [p.launcher, p.price_eur]));
+ const wrap = document.getElementById("launcherRows");
+ wrap.innerHTML = LAUNCHERS.map(l => {
+ const checked = map.has(l);
+ const price = checked ? (map.get(l) ?? "") : "";
+ return `
+ <div class="flex items-center justify-between gap-2 bg-slate-900/60 border border-slate-800 rounded-lg px-3 py-1.5">
+ <label class="inline-flex items-center gap-2 text-sm flex-1 cursor-pointer">
+ <input type="checkbox" class="launcher-cb rounded bg-slate-950 border-slate-700" data-launcher="${l}" ${checked ? "checked" : ""} />
+ <span>${l}</span>
+ </label>
+ <div class="flex items-center gap-1">
+ <span class="text-xs text-slate-500">€</span>
+ <input type="number" step="0.01" min="0" placeholder="0.00" value="${price}" data-price-for="${l}" class="w-20 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-right" />
+ </div>
+ </div>`;
+ }).join("");
+ }
+
+ function renderStatusChips() {
+ const wrap = document.getElementById("statusChips");
+ wrap.innerHTML = STATUSES.map(st => {
+ const active = selectedStatuses.has(st);
+ return `<button type="button" data-status="${st}" class="px-3 py-1 rounded-full border text-xs font-medium transition ${active ? "chip-active" : "bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500"}">${st}</button>`;
+ }).join("");
+ wrap.querySelectorAll("button").forEach(b => {
+ b.addEventListener("click", () => {
+ const st = b.dataset.status;
+ selectedStatuses.has(st) ? selectedStatuses.delete(st) : selectedStatuses.add(st);
+ renderStatusChips();
+ });
+ });
+ }
+
+ function getPlaytimeMinutesFromForm() {
+ if (playtimeMode === "decimal") {
+ const h = parseFloat(document.getElementById("inpHoursDecimal").value || "0");
+ return Math.max(0, Math.round(h * 60));
+ }
+ const h = parseInt(document.getElementById("inpHoursInt").value || "0", 10);
+ const m = parseInt(document.getElementById("inpMinsInt").value || "0", 10);
+ return Math.max(0, h * 60 + m);
+ }
+
+ function updatePlaytimePreview() {
+ document.getElementById("playtimePreview").textContent = fmtHours(getPlaytimeMinutesFromForm());
+ }
+
+ document.getElementById("modeDecimal").addEventListener("click", () => {
+ playtimeMode = "decimal";
+ document.getElementById("modeDecimal").className = "px-2.5 py-1 bg-blue-600 text-white";
+ document.getElementById("modeHm").className = "px-2.5 py-1 bg-slate-950 text-slate-400";
+ document.getElementById("wrapDecimal").classList.remove("hidden");
+ document.getElementById("wrapHm").classList.add("hidden");
+ updatePlaytimePreview();
+ });
+ document.getElementById("modeHm").addEventListener("click", () => {
+ playtimeMode = "hm";
+ document.getElementById("modeHm").className = "px-2.5 py-1 bg-blue-600 text-white";
+ document.getElementById("modeDecimal").className = "px-2.5 py-1 bg-slate-950 text-slate-400";
+ document.getElementById("wrapHm").classList.remove("hidden");
+ document.getElementById("wrapDecimal").classList.add("hidden");
+ updatePlaytimePreview();
+ });
+ ["inpHoursDecimal", "inpHoursInt", "inpMinsInt"].forEach(id => {
+ document.getElementById(id).addEventListener("input", updatePlaytimePreview);
+ });
+ document.getElementById("inpRating").addEventListener("input", (e) => {
+ document.getElementById("ratingVal").textContent = Number(e.target.value).toFixed(1);
+ });
+
+ function openDrawer(game = null) {
+ document.getElementById("drawerBackdrop").classList.remove("hidden");
+ if (game) {
+ document.getElementById("drawerTitle").textContent = "Edit Game";
+ document.getElementById("editUuid").value = game.uuid;
+ document.getElementById("inpTitle").value = game.title || "";
+ document.getElementById("inpGenre").value = game.genre || "";
+ document.getElementById("inpGenreLock").checked = game.genre_source === "manual";
+ document.getElementById("inpLastPlayed").value = game.last_played_at || "";
+ document.getElementById("inpRating").value = game.rating ?? 8;
+ document.getElementById("ratingVal").textContent = Number(game.rating ?? 8).toFixed(1);
+ document.getElementById("inpCover").value = game.cover_url || "";
+ document.getElementById("inpNotes").value = game.notes || "";
+ document.getElementById("inpUnrated").checked = Boolean(game.unrated);
+ const mins = Number(game.playtime_minutes) || 0;
+ document.getElementById("inpHoursDecimal").value = (mins / 60).toFixed(1);
+ document.getElementById("inpHoursInt").value = Math.floor(mins / 60);
+ document.getElementById("inpMinsInt").value = mins % 60;
+ selectedStatuses = new Set(game.statuses || []);
+ buildLauncherRows(game.purchases || []);
+ } else {
+ document.getElementById("drawerTitle").textContent = "Add New Game";
+ document.getElementById("gameForm").reset();
+ document.getElementById("editUuid").value = "";
+ document.getElementById("inpNotes").value = "";
+ document.getElementById("inpUnrated").checked = false;
+ document.getElementById("ratingVal").textContent = "8.0";
+ selectedStatuses = new Set(["Purchased"]);
+ buildLauncherRows([]);
+ }
+ renderStatusChips();
+ updatePlaytimePreview();
+ }
+ const closeDrawer = () => document.getElementById("drawerBackdrop").classList.add("hidden");
+ document.getElementById("btnAddGame").addEventListener("click", () => openDrawer());
+ document.getElementById("fabAdd").addEventListener("click", () => openDrawer());
+ document.getElementById("btnCloseDrawer").addEventListener("click", closeDrawer);
+ document.getElementById("btnCancelDrawer").addEventListener("click", closeDrawer);
+
+ document.getElementById("btnFetchRawg").addEventListener("click", async () => {
+ const title = document.getElementById("inpTitle").value.trim();
+ const key = loadCfg().rawgKey;
+ if (!title) return showToast("Enter a title first.", true);
+ if (!key) return showToast("Add your RAWG API key in Settings (⚙️).", true);
+ try {
+ const res = await fetch(`https://api.rawg.io/api/games?key=${encodeURIComponent(key)}&search=${encodeURIComponent(title)}&page_size=1`);
+ if (!res.ok) throw new Error();
+ const data = await res.json();
+ const item = data.results?.[0];
+ if (!item) return showToast("No match found on RAWG.", true);
+ if (!document.getElementById("inpGenreLock").checked && item.genres?.[0]?.name) {
+ document.getElementById("inpGenre").value = item.genres[0].name;
+ }
+ if (item.background_image && !document.getElementById("inpCover").value) {
+ document.getElementById("inpCover").value = item.background_image;
+ }
+ showToast(`Fetched metadata for "${item.name}".`);
+ } catch {
+ showToast("RAWG request failed. Check key or connection.", true);
+ }
+ });
+
+ document.getElementById("gameForm").addEventListener("submit", (e) => {
+ e.preventDefault();
+ const title = document.getElementById("inpTitle").value.trim();
+ if (!title) return;
+
+ const purchases = [];
+ document.querySelectorAll(".launcher-cb:checked").forEach(cb => {
+ const l = cb.dataset.launcher;
+ const priceEl = document.querySelector(`[data-price-for="${l}"]`);
+ purchases.push({ launcher: l, price_eur: parseFloat(priceEl?.value || "0") || 0 });
+ });
+
+ const genreVal = document.getElementById("inpGenre").value.trim() || "Other";
+ const genreLocked = document.getElementById("inpGenreLock").checked;
+ const now = new Date().toISOString();
+ const editUuid = document.getElementById("editUuid").value;
+
+ const entry = {
+ uuid: editUuid || crypto.randomUUID(),
+ title,
+ genre: genreVal,
+ genre_source: genreLocked ? "manual" : "auto",
+ cover_url: document.getElementById("inpCover").value.trim(),
+ notes: document.getElementById("inpNotes").value.trim(),
+ unrated: document.getElementById("inpUnrated").checked,
+ purchases,
+ statuses: [...selectedStatuses],
+ playtime_minutes: getPlaytimeMinutesFromForm(),
+ rating: parseFloat(document.getElementById("inpRating").value || "0"),
+ last_played_at: document.getElementById("inpLastPlayed").value || "",
+ updated_at: now,
+ deleted_at: null
+ };
+
+ const games = loadGames();
+ if (editUuid) {
+ saveGames(games.map(g => g.uuid === editUuid ? entry : g));
+ showToast(`Updated "${title}".`);
+ } else {
+ games.push(entry);
+ saveGames(games);
+ showToast(`Added "${title}".`);
+ }
+ closeDrawer();
+ renderLibrary();
+ });
+
+ window.editGame = (uuid) => {
+ const g = loadGames().find(x => x.uuid === uuid);
+ if (g) openDrawer(g);
+ };
+ window.deleteGame = (uuid) => {
+ const now = new Date().toISOString();
+ saveGames(loadGames().map(g => g.uuid === uuid ? { ...g, deleted_at: now, updated_at: now } : g));
+ showToast("Game removed (tombstone saved for sync).");
+ renderLibrary();
+ };
+
+ function getFilteredGames() {
+ const q = document.getElementById("searchInput").value.trim().toLowerCase();
+ const st = document.getElementById("filterStatus").value;
+ const ln = document.getElementById("filterLauncher").value;
+ return loadGames().filter(g => {
+ if (g.deleted_at) return false;
+ if (st !== "all" && !(g.statuses || []).includes(st)) return false;
+ if (ln !== "all" && !(g.purchases || []).some(p => p.launcher === ln)) return false;
+ if (q) {
+ const hay = `${g.title} ${g.genre} ${g.notes || ""} ${(g.purchases || []).map(p => p.launcher).join(" ")}`.toLowerCase();
+ if (!hay.includes(q)) return false;
+ }
+ return true;
+ });
+ }
+
+ function renderLibrary() {
+ const list = getFilteredGames();
+ const tbody = document.getElementById("desktopTableBody");
+ const cards = document.getElementById("mobileCards");
+ document.getElementById("emptyState").classList.toggle("hidden", list.length > 0);
+
+ tbody.innerHTML = list.map(g => `
+ <tr class="hover:bg-slate-800/30 transition">
+ <td class="py-3 px-4">
+ <div class="flex items-center gap-3">
+ ${coverHtml(g)}
+ <div>
+ <div class="font-semibold text-slate-100">${esc(g.title)}</div>
+ <div class="text-xs text-slate-400">${esc(g.genre)}${g.notes ? ` · <span class="text-slate-300">${esc(g.notes)}</span>` : ""}</div>
+ </div>
+ </div>
+ </td>
+ <td class="py-3 px-4">
+ <div class="flex flex-wrap gap-1">${(g.purchases || []).map(p => `<span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-xs">${esc(p.launcher)}</span>`).join("") || '<span class="text-slate-500 text-xs">—</span>'}</div>
+ </td>
+ <td class="py-3 px-4">
+ <div class="flex flex-wrap gap-1">${(g.statuses || []).map(s => `<span class="px-2 py-0.5 rounded-full border text-[11px] ${statusBadgeClass(s)}">${esc(s)}</span>`).join("")}</div>
+ </td>
+ <td class="py-3 px-4">${g.unrated ? '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-xs font-semibold">Unrated</span>' : `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-xs font-semibold">${Number(g.rating ?? 0).toFixed(1)}/10</span>`}</td>
+ <td class="py-3 px-4 font-medium">${fmtHours(g.playtime_minutes)}</td>
+ <td class="py-3 px-4 text-slate-300">${fmtCph(g)}</td>
+ <td class="py-3 px-4 text-slate-400 text-xs">${g.last_played_at || "—"}</td>
+ <td class="py-3 px-4 text-right space-x-2">
+ <button onclick="editGame('${g.uuid}')" class="text-blue-400 hover:text-blue-300 text-xs font-medium">Edit</button>
+ <button onclick="deleteGame('${g.uuid}')" class="text-rose-400 hover:text-rose-300 text-xs">Delete</button>
+ </td>
+ </tr>`).join("");
+
+ cards.innerHTML = list.map(g => `
+ <div class="bg-[#0d1526] border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+ <div class="flex items-start gap-3">
+ ${coverHtml(g, "w-14 h-16")}
+ <div class="flex-1 min-w-0">
+ <div class="flex items-start justify-between gap-2">
+ <h3 class="font-semibold text-sm truncate">${esc(g.title)}</h3>
+ ${g.unrated ? '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[11px] font-semibold shrink-0">Unrated</span>' : `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[11px] font-semibold shrink-0">${Number(g.rating ?? 0).toFixed(1)}</span>`}
+ </div>
+ <p class="text-xs text-slate-400">${esc(g.genre)}${g.notes ? ` · ${esc(g.notes)}` : ""}</p>
+ <div class="flex flex-wrap gap-1 mt-1.5">
+ ${(g.purchases || []).map(p => `<span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px]">${esc(p.launcher)}</span>`).join("")}
+ </div>
+ </div>
+ </div>
+ <div class="flex flex-wrap gap-1">
+ ${(g.statuses || []).map(s => `<span class="px-2 py-0.5 rounded-full border text-[10px] ${statusBadgeClass(s)}">${esc(s)}</span>`).join("")}
+ </div>
+ <div class="flex items-center justify-between text-xs text-slate-300 border-t border-slate-800/70 pt-2">
+ <span>⏱ ${fmtHours(g.playtime_minutes)} · ${fmtCph(g)}</span>
+ <span class="text-slate-400">${g.last_played_at || "—"}</span>
+ </div>
+ <div class="flex justify-end gap-3 text-xs pt-0.5">
+ <button onclick="editGame('${g.uuid}')" class="text-blue-400 font-medium">Edit</button>
+ <button onclick="deleteGame('${g.uuid}')" class="text-rose-400">Delete</button>
+ </div>
+ </div>`).join("");
+ }
+
+ ["searchInput", "filterStatus", "filterLauncher"].forEach(id => {
+ document.getElementById(id).addEventListener("input", renderLibrary);
+ document.getElementById(id).addEventListener("change", renderLibrary);
+ });
+
+ let genreChart = null, launcherChart = null;
+ function renderAnalytics() {
+ const games = loadGames().filter(g => !g.deleted_at);
+ const totalMins = games.reduce((a, g) => a + (Number(g.playtime_minutes) || 0), 0);
+ const spentAll = games.reduce((a, g) => a + totalSpent(g), 0);
+ const totalHrs = totalMins / 60;
+
+ document.getElementById("kpiPlaytime").textContent = `${totalHrs.toFixed(1)} h`;
+ document.getElementById("kpiSpent").textContent = `€${spentAll.toFixed(2)}`;
+ document.getElementById("kpiCph").textContent = totalHrs > 0 ? `€${(spentAll / totalHrs).toFixed(2)}/h` : "—";
+ document.getElementById("kpiCount").textContent = games.length;
+
+ const byGenre = {};
+ const byLauncher = {};
+ for (const g of games) {
+ const gen = g.genre || "Other";
+ byGenre[gen] = (byGenre[gen] || 0) + (Number(g.playtime_minutes) || 0) / 60;
+ for (const p of (g.purchases || [])) {
+ byLauncher[p.launcher] = (byLauncher[p.launcher] || 0) + 1;
+ }
+ }
+
+ if (genreChart) genreChart.destroy();
+ genreChart = new Chart(document.getElementById("chartGenre"), {
+ type: "bar",
+ data: {
+ labels: Object.keys(byGenre),
+ datasets: [{ label: "Hours", data: Object.values(byGenre).map(v => +v.toFixed(1)), backgroundColor: "#3b82f6", borderRadius: 6 }]
+ },
+ options: {
+ responsive: true, maintainAspectRatio: false,
+ plugins: { legend: { display: false } },
+ scales: { y: { beginAtZero: true, ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } }, x: { ticks: { color: "#94a3b8" }, grid: { display: false } } }
+ }
+ });
+
+ if (launcherChart) launcherChart.destroy();
+ launcherChart = new Chart(document.getElementById("chartLauncher"), {
+ type: "doughnut",
+ data: {
+ labels: Object.keys(byLauncher),
+ datasets: [{ data: Object.values(byLauncher), backgroundColor: ["#3b82f6", "#10b981", "#f59e0b", "#a855f7", "#ef4444", "#06b6d4", "#ec4899"], borderWidth: 0 }]
+ },
+ options: {
+ responsive: true, maintainAspectRatio: false,
+ plugins: { legend: { position: "right", labels: { color: "#cbd5e1" } } }
+ }
+ });
+
+ document.getElementById("cphList").innerHTML = games.map(g => `
+ <div class="flex items-center gap-3 bg-slate-900/60 border border-slate-800 rounded-lg p-3">
+ ${coverHtml(g, "w-9 h-11")}
+ <div class="min-w-0 flex-1">
+ <div class="text-sm font-medium truncate">${esc(g.title)}</div>
+ <div class="text-xs text-slate-400">${fmtHours(g.playtime_minutes)} · €${totalSpent(g).toFixed(2)}</div>
+ </div>
+ <div class="text-xs font-semibold text-emerald-300 shrink-0">${fmtCph(g)}</div>
+ </div>`).join("") || `<p class="text-xs text-slate-500">No games to analyze yet.</p>`;
+ }
+
+ document.getElementById("btnExport").addEventListener("click", () => {
+ const role = document.getElementById("selRole").value;
+ const stamp = new Date().toISOString().slice(0, 10);
+ const bundle = { schema_version: 2, exported_at: new Date().toISOString(), device_id: getDeviceId(), role, games: loadGames() };
+ const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
+ const url = URL.createObjectURL(blob);
+ const a = document.createElement("a");
+ a.href = url;
+ a.download = `game-tracker-${role}-${stamp}.json`;
+ a.click();
+ URL.revokeObjectURL(url);
+ const meta = loadMeta();
+ meta.lastExport = new Date().toLocaleString();
+ saveMeta(meta);
+ updateSyncMeta();
+ showToast(`Exported ${a.download}`);
+ });
+
+ document.getElementById("fileImport").addEventListener("change", async (e) => {
+ const file = e.target.files?.[0];
+ if (!file) return;
+ try {
+ const incoming = JSON.parse(await file.text());
+ const map = new Map(loadGames().map(g => [g.uuid, g]));
+ let added = 0, updated = 0;
+
+ for (const item of (incoming.games || [])) {
+ const existing = map.get(item.uuid);
+ if (!existing) { map.set(item.uuid, item); added++; continue; }
+ const newer = new Date(item.updated_at || 0) >= new Date(existing.updated_at || 0) ? item : existing;
+ const older = newer === item ? existing : item;
+ const merged = { ...older, ...newer };
+ if (existing.genre_source === "manual" && item.genre_source !== "manual") {
+ merged.genre = existing.genre;
+ merged.genre_source = "manual";
+ }
+ if (!merged.notes && existing.notes) merged.notes = existing.notes;
+ map.set(item.uuid, merged);
+ updated++;
+ }
+
+ saveGames([...map.values()]);
+ const meta = loadMeta();
+ meta.lastMerge = new Date().toLocaleString();
+ saveMeta(meta);
+ updateSyncMeta();
+ renderLibrary();
+ showToast(`Merge complete: ${added} added, ${updated} checked/updated.`);
+ } catch {
+ showToast("Invalid JSON file.", true);
+ }
+ e.target.value = "";
+ });
+
+ function splitCsvLine(line, delim) {
+ const out = [];
+ let cur = "", inQuotes = false;
+ for (let i = 0; i < line.length; i++) {
+ const ch = line[i];
+ if (ch === '"') {
+ if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+ else { inQuotes = !inQuotes; }
+ } else if (ch === delim && !inQuotes) {
+ out.push(cur); cur = "";
+ } else { cur += ch; }
+ }
+ out.push(cur);
+ return out;
+ }
+ function parseGermanEur(val) {
+ if (!val) return 0;
+ let s = String(val).trim().toLowerCase();
+ if (!s || s === "n/a" || s === "na" || s === "-") return 0;
+ s = s.replace(/€/g, "").replace(/\s+/g, "");
+ if (s.includes(",") && s.includes(".")) {
+ s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+ } else if (s.includes(",")) {
+ const parts = s.split(",");
+ s = parts[parts.length - 1].length === 2 ? s.replace(",", ".") : s.replace(/,/g, "");
+ }
+ const n = parseFloat(s);
+ return Number.isFinite(n) ? Math.max(0, n) : 0;
+ }
+ function parseCsvDate(val) {
+ if (!val) return "";
+ const s = String(val).trim();
+ if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+ const m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+ if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+ return "";
+ }
+ document.getElementById("fileCsvImport").addEventListener("change", async (e) => {
+ const file = e.target.files?.[0];
+ if (!file) return;
+ try {
+ const raw = (await file.text()).replace(/^\uFEFF/, "");
+ const lines = raw.split(/\r?\n/).filter(l => l.trim().length > 0);
+ if (lines.length < 2) return showToast("CSV has no data rows.", true);
+ const delim = (lines[0].match(/;/g) || []).length > (lines[0].match(/,/g) || []).length ? ";" : ",";
+ const headers = splitCsvLine(lines[0], delim).map(h => h.trim());
+ const idx = (name) => headers.findIndex(h => h.toLowerCase() === name.toLowerCase());
+ const iTitle = idx("Game Title");
+ const iDate = idx("Last Played");
+ const iNotes = idx("Upcoming Content / Notes");
+ const iPlayed = idx("Played");
+ const iStatus = idx("Status");
+ const iScore = idx("Score");
+ const iLauncher = idx("Launcher");
+ const iEur = idx("€");
+ const iHours = idx("Hours");
+ if (iTitle === -1) return showToast("Missing 'Game Title' column.", true);
+
+ const games = loadGames();
+ const byKey = new Map(games.map(g => [`${(g.title || "").toLowerCase()}|${(g.purchases?.[0]?.launcher || "").toLowerCase()}`, g]));
+ const now = new Date().toISOString();
+ let added = 0, updated = 0, skipped = 0;
+
+ for (let r = 1; r < lines.length; r++) {
+ const cols = splitCsvLine(lines[r], delim);
+ const title = (cols[iTitle] || "").trim();
+ if (!title) { skipped++; continue; }
+ const launcher = (iLauncher >= 0 ? cols[iLauncher] : "").trim() || "Other";
+ const price = iEur >= 0 ? parseGermanEur(cols[iEur]) : 0;
+ const hours = iHours >= 0 ? parseFloat(String(cols[iHours] || "0").replace(",", ".")) : 0;
+ const mins = Number.isFinite(hours) ? Math.max(0, Math.round(hours * 60)) : 0;
+ const statusRaw = iStatus >= 0 ? (cols[iStatus] || "").trim() : "";
+ const scoreRaw = iScore >= 0 ? (cols[iScore] || "").trim() : "";
+ const unrated = !scoreRaw || scoreRaw.toLowerCase() === "unrated" || scoreRaw.toLowerCase() === "n/a";
+ const rating = unrated ? 0 : Math.max(0, Math.min(10, parseFloat(scoreRaw.replace(",", ".")) || 0));
+ const notes = iNotes >= 0 ? (cols[iNotes] || "").trim() : "";
+ const lastPlayed = iDate >= 0 ? parseCsvDate(cols[iDate]) : "";
+ const played = iPlayed >= 0 ? String(cols[iPlayed] || "").trim().toUpperCase() === "TRUE" : false;
+
+ const key = `${title.toLowerCase()}|${launcher.toLowerCase()}`;
+ const existing = byKey.get(key);
+ const entry = {
+ uuid: existing?.uuid || crypto.randomUUID(),
+ title,
+ genre: existing?.genre || "Other",
+ genre_source: existing?.genre_source || "auto",
+ cover_url: existing?.cover_url || "",
+ notes: notes || existing?.notes || "",
+ played,
+ unrated,
+ purchases: [{ launcher, price_eur: price }],
+ statuses: statusRaw ? [statusRaw] : (existing?.statuses || []),
+ playtime_minutes: mins,
+ rating,
+ last_played_at: lastPlayed || existing?.last_played_at || "",
+ updated_at: now,
+ deleted_at: null
+ };
+ byKey.set(key, entry);
+ if (existing) updated++; else added++;
+ }
+
+ const merged = [...byKey.values()];
+ saveGames(merged);
+ renderLibrary();
+ const msg = `CSV import: ${added} added, ${updated} updated, ${skipped} skipped.`;
+ document.getElementById("csvImportSummary").textContent = msg;
+ showToast(msg);
+ } catch {
+ showToast("Failed to parse CSV file.", true);
+ }
+ e.target.value = "";
+ });
+
+ document.getElementById("btnOpenSettings").addEventListener("click", () => {
+ document.getElementById("inpApiKey").value = loadCfg().rawgKey || "";
+ document.getElementById("settingsModal").classList.remove("hidden");
+ });
+ document.getElementById("btnCloseSettings").addEventListener("click", () => document.getElementById("settingsModal").classList.add("hidden"));
+ document.getElementById("btnSaveSettings").addEventListener("click", () => {
+ localStorage.setItem(CFG_KEY, JSON.stringify({ rawgKey: document.getElementById("inpApiKey").value.trim() }));
+ document.getElementById("settingsModal").classList.add("hidden");
+ showToast("Settings saved locally.");
+ });
+
+ document.getElementById("btnClearAll").addEventListener("click", () => {
+ if (confirm("Clear all local games from this browser?")) {
+ saveGames([]);
+ renderLibrary();
+ showToast("Local library cleared.");
+ }
+ });
+
+ function updateSyncMeta() {
+ const m = loadMeta();
+ document.getElementById("lastExportLabel").textContent = m.lastExport || "Never";
+ document.getElementById("lastMergeLabel").textContent = m.lastMerge || "Never";
+ }
+
+ const roleSelect = document.getElementById("selRole");
+ roleSelect.value = localStorage.getItem(ROLE_KEY) || (/iPhone|iPad|iPod/i.test(navigator.userAgent) ? "iphone" : "pc");
+ roleSelect.addEventListener("change", () => localStorage.setItem(ROLE_KEY, roleSelect.value));
+ document.getElementById("deviceLabel").textContent = getDeviceId();
+
+ updateSyncMeta();
+ renderLibrary();
+ </script>
 </body>
 </html>
