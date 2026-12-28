@@ -431,11 +431,11 @@
 
         <div class="stats-grid">
           <div class="stat-card">
-            <h3>Best Value (lowest €/h, ≥ 1.0 h)</h3>
+            <h3>Best Value (lowest €/h, paid & ≥ 1.0 h)</h3>
             <div class="mini-list" id="bestValueList"></div>
           </div>
           <div class="stat-card">
-            <h3>Money Pit (highest €/h, ≥ 1.0 h)</h3>
+            <h3>Money Pit (highest €/h, paid & ≥ 1.0 h)</h3>
             <div class="mini-list" id="moneyPitList"></div>
           </div>
         </div>
@@ -631,8 +631,12 @@
     };
     const fmtHours = (mins) => (mins / 60).toFixed(1) + ' h';
     const totalPrice = (g) => (g.copies || []).reduce((s, c) => s + (Number(c.price) || 0), 0);
-    const eurPerHourNum = (g) => (g.minutes > 0 ? totalPrice(g) / (g.minutes / 60) : null);
+    const eurPerHourNum = (g) => {
+      const p = totalPrice(g);
+      return p > 0 && g.minutes > 0 ? p / (g.minutes / 60) : null;
+    };
     const eurPerHour = (g) => {
+      if (totalPrice(g) <= 0) return 'Free';
       const v = eurPerHourNum(g);
       return v !== null ? v.toFixed(2) + ' €/h' : '–';
     };
@@ -818,7 +822,10 @@
       const totalMins = active.reduce((s, g) => s + (g.minutes || 0), 0);
       const totalHrs = totalMins / 60;
       const totalEur = active.reduce((s, g) => s + totalPrice(g), 0);
-      const avgEurH = totalHrs > 0 ? (totalEur / totalHrs).toFixed(2) + ' €/h' : '–';
+      const paidPlayed = active.filter(g => totalPrice(g) > 0 && (g.minutes || 0) > 0);
+      const paidPlayedHrs = paidPlayed.reduce((s, g) => s + (g.minutes || 0), 0) / 60;
+      const paidPlayedEur = paidPlayed.reduce((s, g) => s + totalPrice(g), 0);
+      const avgEurH = paidPlayedHrs > 0 ? (paidPlayedEur / paidPlayedHrs).toFixed(2) + ' €/h' : '–';
       const overall = calcOverallRating(active);
       const overallRatingVal = overall.avg !== null ? `${overall.avg.toFixed(1)} / 10` : '–';
       const overallRatingSub = overall.count ? `${overall.count} rated (${active.length - overall.count} excluded)` : 'No rated games';
@@ -827,7 +834,7 @@
         <div class="kpi"><div class="label">Games</div><div class="val">${active.length}</div><div class="sub">Matches: ${list.length}</div></div>
         <div class="kpi"><div class="label">Overall Playtime</div><div class="val">${(totalHrs/24).toFixed(1)} d</div><div class="sub">${totalHrs.toFixed(1)} h · ${(totalHrs/8760).toFixed(2)} y</div></div>
         <div class="kpi"><div class="label">Overall Rating</div><div class="val">${overallRatingVal}</div><div class="sub">${overallRatingSub}</div></div>
-        <div class="kpi"><div class="label">Total Spent</div><div class="val">${totalEur.toFixed(2)} €</div><div class="sub">Avg: ${avgEurH}</div></div>
+        <div class="kpi"><div class="label">Total Spent</div><div class="val">${totalEur.toFixed(2)} €</div><div class="sub">Avg (paid): ${avgEurH}</div></div>
       `;
       const emptyMsg = active.length === 0
         ? '<p class="meta">Your library is empty. Click <strong>+ Add Game</strong> or import a JSON file in the NAS tab.</p>'
@@ -868,11 +875,13 @@
       renderDonut('donutPlatform', spendByPlat, t => `${t.toFixed(0)} €`, (v,t) => `${(v/t*100).toFixed(0)}%`);
       renderDonut('donutStatus', byStatus, t => `${t} games`, (v,t) => `${v} (${(v/t*100).toFixed(0)}%)`);
 
-      const eligible = active.filter(g => (g.minutes || 0) >= 60).map(g => ({ g, val: eurPerHourNum(g) }));
+      const eligible = active
+        .filter(g => (g.minutes || 0) >= 60 && eurPerHourNum(g) !== null)
+        .map(g => ({ g, val: eurPerHourNum(g) }));
       const best = [...eligible].sort((a,b) => a.val - b.val).slice(0, 5);
       const worst = [...eligible].sort((a,b) => b.val - a.val).slice(0, 5);
-      document.getElementById('bestValueList').innerHTML = best.map(x => `<div class="mini-row"><span>${esc(x.g.title)}</span><strong style="color:#9ef0be">${x.val.toFixed(2)} €/h</strong></div>`).join('') || '<div class="meta">Need games with ≥ 1.0 h.</div>';
-      document.getElementById('moneyPitList').innerHTML = worst.map(x => `<div class="mini-row"><span>${esc(x.g.title)}</span><strong style="color:#ff9f94">${x.val.toFixed(2)} €/h</strong></div>`).join('') || '<div class="meta">Need games with ≥ 1.0 h.</div>';
+      document.getElementById('bestValueList').innerHTML = best.map(x => `<div class="mini-row"><span>${esc(x.g.title)}</span><strong style="color:#9ef0be">${x.val.toFixed(2)} €/h</strong></div>`).join('') || '<div class="meta">Need paid games with ≥ 1.0 h.</div>';
+      document.getElementById('moneyPitList').innerHTML = worst.map(x => `<div class="mini-row"><span>${esc(x.g.title)}</span><strong style="color:#ff9f94">${x.val.toFixed(2)} €/h</strong></div>`).join('') || '<div class="meta">Need paid games with ≥ 1.0 h.</div>';
 
       const genreKeys = Object.keys(timeByGenre).sort((a,b) => timeByGenre[b] - timeByGenre[a]);
       document.getElementById('shareCompare').innerHTML = genreKeys.map(k => {
@@ -922,8 +931,8 @@
       const genreAvgHrs = sameGenre.length ? (sameGenre.reduce((s, x) => s + (x.minutes || 0), 0) / sameGenre.length) / 60 : 0;
       const genreRated = sameGenre.filter(isRated);
       const genreAvgRating = genreRated.length ? genreRated.reduce((s, x) => s + Number(x.rating), 0) / genreRated.length : null;
-      const genreWithTime = sameGenre.filter(x => x.minutes > 0);
-      const genreAvgEph = genreWithTime.length ? genreWithTime.reduce((s, x) => s + eurPerHourNum(x), 0) / genreWithTime.length : null;
+      const genrePaidWithTime = sameGenre.filter(x => eurPerHourNum(x) !== null);
+      const genreAvgEph = genrePaidWithTime.length ? genrePaidWithTime.reduce((s, x) => s + eurPerHourNum(x), 0) / genrePaidWithTime.length : null;
 
       const badges = [];
       if ((g.minutes || 0) === 0) badges.push('<span class="badge warn">Untouched (0.0 h)</span>');
@@ -972,7 +981,7 @@
           <div class="mini-list">
             <div class="mini-row"><span>Playtime</span><span>${gameHrs.toFixed(1)} h vs ${genreAvgHrs.toFixed(1)} h avg (${(gameHrs - genreAvgHrs >= 0 ? '+' : '') + (gameHrs - genreAvgHrs).toFixed(1)} h)</span></div>
             <div class="mini-row"><span>Rating (rated only)</span><span>${isRated(g) ? g.rating : '–'} vs ${genreAvgRating !== null ? genreAvgRating.toFixed(1) : '–'} avg</span></div>
-            <div class="mini-row"><span>Cost per Hour</span><span>${eurPerHour(g)} vs ${genreAvgEph !== null ? genreAvgEph.toFixed(2) + ' €/h' : '–'} avg</span></div>
+            <div class="mini-row"><span>Cost per Hour (paid only)</span><span>${eurPerHour(g)} vs ${genreAvgEph !== null ? genreAvgEph.toFixed(2) + ' €/h' : '–'} avg</span></div>
           </div>
         </div>
 
