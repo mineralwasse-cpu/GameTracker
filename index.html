@@ -260,6 +260,14 @@
     .mini-list { display: grid; gap: 6px; font-size: .84rem; }
     .mini-row { display: flex; justify-content: space-between; gap: 8px; padding: 5px 8px; background: var(--bg); border-radius: 6px; border: 1px solid var(--border); }
 
+    .quick-lp {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 12px;
+    }
+    .quick-lp label { font-size: .82rem; color: var(--muted); font-weight: 600; }
+    .quick-lp input[type="date"] { background: var(--bg); padding: 6px 10px; }
+
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none;
       align-items: center; justify-content: center;
@@ -580,6 +588,11 @@
       const meta = document.getElementById('metaThemeColor');
       if (meta) meta.setAttribute('content', THEME_BG[chosen] || '#0f1218');
       localStorage.setItem(THEME_KEY, chosen);
+    }
+
+    function localTodayISO() {
+      const d = new Date();
+      return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     }
 
     const esc = (s) => String(s ?? '')
@@ -930,13 +943,20 @@
           <img src="${esc(cover)}" style="width:92px; height:62px; object-fit:cover; border-radius:8px; border:1px solid var(--border);" alt="" />
           <div style="flex:1; min-width:160px;">
             <h3 style="margin:0;">${esc(g.title)}</h3>
-            <div class="meta">${esc(g.genre || 'No genre')} · ${esc(g.status)} · Last played: ${esc(g.lastPlayed || 'Never')}</div>
+            <div class="meta">${esc(g.genre || 'No genre')} · ${esc(g.status)} · Last played: <span id="detailLastPlayedText">${esc(g.lastPlayed || 'Never')}</span></div>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="small primary" onclick="closeDetail(); openEditor('${esc(g.id)}')">Edit</button>
             <button class="small danger" onclick="deleteGame('${esc(g.id)}')">Delete</button>
             <button class="small" onclick="closeDetail()">Close</button>
           </div>
+        </div>
+
+        <div class="quick-lp">
+          <label for="detailLastPlayed">Last Played:</label>
+          <input id="detailLastPlayed" type="date" value="${esc(g.lastPlayed || '')}" onchange="updateLastPlayed('${esc(g.id)}', this.value)" />
+          <button type="button" class="small good" onclick="setLastPlayedToday('${esc(g.id)}')">Today</button>
+          <span id="lpSavedHint" class="meta" style="margin:0; margin-left:auto;"></span>
         </div>
 
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">${badges.join('')}</div>
@@ -970,6 +990,28 @@
       document.getElementById('detailModal').classList.add('open');
     }
 
+    function updateLastPlayed(id, dateStr) {
+      const g = state.games.find(x => x.id === id);
+      if (!g) return;
+      g.lastPlayed = dateStr || '';
+      g.updatedAt = Date.now();
+      persist();
+      render();
+      const input = document.getElementById('detailLastPlayed');
+      if (input) input.value = g.lastPlayed;
+      const text = document.getElementById('detailLastPlayedText');
+      if (text) text.textContent = g.lastPlayed || 'Never';
+      const hint = document.getElementById('lpSavedHint');
+      if (hint) {
+        hint.textContent = 'Saved';
+        setTimeout(() => { if (hint) hint.textContent = ''; }, 2000);
+      }
+    }
+
+    function setLastPlayedToday(id) {
+      updateLastPlayed(id, localTodayISO());
+    }
+
     function saveNote(id) {
       const g = state.games.find(x => x.id === id);
       if (!g) return;
@@ -993,7 +1035,7 @@
 
       const g = id ? state.games.find(x => x.id === id) : {
         title: '', genre: '', status: 'backlog', rating: null, minutes: 0,
-        lastPlayed: new Date().toISOString().slice(0,10), cover: '', notes: '', copies: [{ platform: 'Steam (PC)', price: 0 }]
+        lastPlayed: localTodayISO(), cover: '', notes: '', copies: [{ platform: 'Steam (PC)', price: 0 }]
       };
       document.getElementById('editorTitle').textContent = id ? 'Edit Game' : 'Add Game';
       document.getElementById('fTitle').value = g.title;
@@ -1115,7 +1157,7 @@
       const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `gametracker-nas-${new Date().toISOString().slice(0,10)}.json`;
+      a.download = `gametracker-nas-${localTodayISO()}.json`;
       a.click();
     }
 
