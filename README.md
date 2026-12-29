@@ -49,7 +49,7 @@ Eine leichtgewichtige Single-File-Web-App zum Verwalten deiner PC- und Konsolen-
 
 ### 5. Settings (Einstellungen)
 - **Appearance & Language:** 5 Farbthemes (*Midnight Blue, OLED Black, Cyberpunk, Retro Terminal, Warm Ember*) und sofortige Sprachumschaltung (`English` / `Deutsch`, Standard: `English`).
-- **API & NAS Sync:** RAWG API-Key speichern, JSON-Export (optional ohne API-Key) und zeitstempelbasierter JSON-Import/Merge.
+- **API & NAS Sync:** RAWG API-Key speichern, JSON-Export (optional ohne API-Key) und zeitstempelbasierter JSON-Import/Merge (inkl. GOTY-Sync via `gotyUpdatedAt`).
 - **Data Maintenance:** *Fill Missing Metadata* lädt fehlende Cover, Genres und volle Release-Daten automatisch nach (**RAWG** als Hauptquelle, **Steam / CheapShark** und **Wikidata** – im Batch strikt auf Videospiele gefiltert – als Fallbacks). Vorhandene Angaben werden nicht überschrieben.
 - **Danger Zone:** *Reset Database* leert die lokale Datenbank nach doppelter Sicherheitsabfrage.
 
@@ -74,4 +74,4 @@ Beim Anklicken eines Treffers werden **nur vorhandene Werte** übernommen – ei
 - Unterstützte Spielzeit-Felder: `hours`, `hoursPlayed`, `playtimeHours`, `playtime_hours`, `minutes` (automatisch `÷ 60`), `playtimeMinutes`, `playtime_minutes`, `playtime`.
 - Unterstützte Release-Felder: `releaseDate`, `released`, `releaseYear`, `year`.
 - Unterstützte RAWG-Key-Felder: `rawgKey`, `apiKey` und `settings.apiKey`.
-- Automatische `(PC)`-Bereinigung bei Launchern (z. B. `Steam (PC)` → `Steam`, `Own Launcher (PC)` → `Own Launcher`) und automatisches ID-Mapping für GOTY-Einträge beim Merge.
+- Automatische `(PC)`-Bereinigung bei Launchern (z. B. `Steam (PC)` → `Steam`, `Own Launcher (PC)` → `Own Launcher`) und zeitstempelbasierter GOTY-Merge (`gotyUpdatedAt`) inkl. ID-Mapping.

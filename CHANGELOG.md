@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.1.2] - 2026-12-29
+
+### Fixed
+- **Zeitstempelbasierter GOTY-Merge (`gotyUpdatedAt`):**
+  - Jede Änderung an den Personal-GOTY-Einträgen (Setzen, Umplatzieren, Entfernen, Jahr hinzufügen/löschen sowie Spiel löschen) aktualisiert nun einen eigenen Zeitstempel `gotyUpdatedAt`.
+  - Beim **JSON-Import / Merge** übernehmen neuere Backups geänderte, vertauschte oder entfernte GOTY-Plätze sauber (inkl. ID-Mapping), statt nur leere Plätze aufzufüllen.
+  - Ältere Backups oder leere Exporte (z. B. von einem frisch eingerichteten Gerät mit `gotyUpdatedAt: 0`) überschreiben keine neueren lokalen GOTY-Einträge, sondern füllen höchstens leere Plätze auf.
+  - Rückwärtskompatibel zu `v1.1.1`-Backups ohne `gotyUpdatedAt` (nutzt `exportedAt`, sofern GOTY-Einträge enthalten sind).
+
+---
+
 ## [1.1.1] - 2026-12-29
 
 ### Added
@@ -15,30 +26,16 @@
 - **Desktop-Tastaturkomfort:** `Enter` im Titel-Feld startet direkt die API-Suche; `Esc` schließt jeweils das oberste offene Modal.
 
 ### Fixed
-- **iPhone / iOS Safari & PWA-Optimierungen:**
-  - `font-size: 16px` für Formularfelder auf Mobilgeräten verhindert den ungewollten iOS-Auto-Zoom.
-  - `color-scheme: dark` sowie Mindestmaße für `<input type="date">` sorgen für saubere dunkle iOS-Picker ohne kollabierende Felder.
-  - Body-Scroll wird bei offenen Modals gesperrt (`overscroll-behavior: contain` im Modal).
-  - `.stats-grid` und `.settings-grid` nutzen `minmax(min(..., 100%), 1fr)` gegen horizontales Wackeln auf schmalen Displays; KPI-Karten auf Smartphones als `1 + 2 + 2` angeordnet.
-  - JSON-Export hängt den Download-Link kurz ins DOM und verzögert `revokeObjectURL` (1 s) für zuverlässige Downloads in der iOS-PWA.
-  - Doppeltes Suchfeld im aufgeklappten mobilen Filter-Panel ausgeblendet; breitere Detail-Stat-Kacheln und größere Touch-Ziele für GOTY-`×`-Buttons; verzögertes `prompt()` bei `+ Add new launcher...` verhindert Kollisionen mit dem iOS-Auswahlrad.
-- **Lokale Zeitzone für `Today`:** `todayISO()` nutzt lokale Zeit statt UTC (kein Vortags-Datum mehr zwischen 00:00 und 02:00 Uhr MEZ/MESZ).
-- **Sauberer JSON-Merge & GOTY-Mapping:** `incomingIsNewer` greift nun konsequent für alle Felder (ältere Backups überschreiben keine neueren lokalen Änderungen mehr), und per Titel gematchte Spiele mappen ihre IDs sauber in den GOTY-Import.
-- **Detailfenster-Notizen:** Ungespeicherte Notizen gehen bei *GOTY Set/Remove* oder Wechsel in *Edit* nicht mehr verloren.
-- **Live-Aktualisierung offener Statistik-Modals:** Geöffnete Ranking- und GOTY-Modals aktualisieren sich sofort, wenn ein Spiel darin bearbeitet oder gelöscht wird.
-- **Picker-Animation & *Not Today*:** Laufende Rad-/Würfel-Animationen werden bei Pool-/Preset-Wechsel sauber abgebrochen; *Not Today* wiederholt den zuletzt genutzten Modus (*Quick Roll* oder *Spin Wheel*).
-- **GOTY-Vorschaukarte (Stats):** Zeigt nun den ersten belegten Rang (`#1–#5`) des neuesten Jahres, auch wenn `#1` leer ist.
-- **Wikidata im Batch-Modus:** Akzeptiert im automatischen Batch-Abruf nur noch echte Videospiel-Treffer (`isGame`), damit Tippfehler keine Bücher/Filme ziehen.
-- **Rating-Validierung & Bereinigung:** Ungültige Bewertungen außerhalb `1–10` werden gemeldet statt still verworfen; veraltete `genre`/`primaryGenre`-Altlasten werden bereinigt; restliche englische Texte und Platzhalter im Deutsch-Modus übersetzt.
+- **iPhone / iOS Safari & PWA-Optimierungen:** `font-size: 16px` gegen Auto-Zoom, `color-scheme: dark`, Body-Scroll-Lock bei offenen Modals, sichere Grid-Breiten, `1 + 2 + 2`-KPI-Raster mobil, kein doppeltes Suchfeld im mobilen Filter-Panel, größere GOTY-`×`-Touch-Ziele, verzögertes `prompt()` bei `+ Add new launcher...`, stabiler JSON-Export für die iOS-PWA.
+- **Logik & Datenintegrität:** Lokale Zeitzone für `Today`, konsequentes `incomingIsNewer` beim Merge, ID-Mapping für GOTY, Erhalt ungespeicherter Notizen im Detailfenster, Live-Refresh offener Statistik-Modals, sauberer Abbruch laufender Picker-Animationen, modusgetreues *Not Today*, GOTY-Vorschau auch ohne `#1`, strikter Wikidata-Videospiel-Filter im Batch-Modus, Rating-Validierung (`1–10`) sowie vollständige EN/DE-Übersetzungen.
 
 ---
 
 ## [1.1.0] - 2026-12-29
 
 ### Fixed
-- **Spielzeit-Import (`minutes` → `hours`):** JSON-Backups im NAS-Format speichern die Spielzeit unter dem Feld `minutes`. `normalizeGame()` und `mergeJSONFile()` lesen nun `hours`, `hoursPlayed`, `playtimeHours`, `playtime_hours`, `minutes`, `playtimeMinutes`, `playtime_minutes` sowie `playtime` und rechnen Minuten rundungsfrei in Stunden um.
-- **Automatische Reparatur bestehender Daten (`localStorage`):** `loadState()` stellt bereits mit v1.0.0 importierte Spielzeiten automatisch wieder her.
-- **RAWG API-Key aus `settings.apiKey`:** Übernimmt beim Laden/Import auch den verschachtelten API-Key und entfernt ihn beim Export ohne Key aus beiden Feldern.
+- **Spielzeit-Import (`minutes` → `hours`):** Erkennt `minutes`, `hours`, `playtime` u. a. und repariert bereits importierte `localStorage`-Daten automatisch.
+- **RAWG API-Key aus `settings.apiKey`:** Übernimmt auch verschachtelte API-Keys und entfernt sie beim Export ohne Key aus beiden Feldern.
 - **Modal-Ebenen (`z-index`):** Detailfenster öffnet sich zuverlässig über Rankings und GOTY-Timeline.
 
 ---
@@ -46,9 +43,4 @@
 ## [1.0.0] - 2026-12-28
 
 ### Added
-- **Settings-Tab** (Theme, Sprache `English`/`Deutsch`, API & NAS Sync, Batch-Metadaten-Nachpflege, Reset Database).
-- **Multi-Quellen-Suche** ohne Proxy (`RAWG`, `Steam / CheapShark`, `Wikidata`).
-- **Launcher-Dropdown** mit `+ Add new launcher...` und automatischer `(PC)`-Bereinigung.
-- **Personal GOTY Hall of Fame** (Top 5 pro Jahr, Timeline & Schnellauswahl im Detailfenster).
-- **Backlog Random Picker & Spin Wheel** (Quick Roll, Glücksrad, Pools, 1-Klick-Presets).
-- **Klickbare & erweiterte Stats** sowie **Mobile-Suche & Filter**.
+- **Settings-Tab**, **Multi-Quellen-Suche** (`RAWG`, `Steam / CheapShark`, `Wikidata`), **Launcher-Dropdown** mit `(PC)`-Bereinigung, **Personal GOTY Hall of Fame**, **Backlog Random Picker & Spin Wheel**, **klickbare Stats** sowie **Mobile-Suche & Filter**.

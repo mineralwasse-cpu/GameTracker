@@ -1222,7 +1222,8 @@
     lang: 'en',
     soundEnabled: true,
     customLaunchers: [],
-    goty: {} // { "2026": [id1, id2, null, null, null] }
+    goty: {}, // { "2026": [id1, id2, null, null, null] }
+    gotyUpdatedAt: 0
   };
 
   let activeTab = 'library';
@@ -1540,7 +1541,6 @@
       copies
     };
 
-    // Remove legacy string genre fields so exports remain clean
     delete out.genre;
     delete out.primaryGenre;
     return out;
@@ -1590,6 +1590,7 @@
             ? [...new Set(parsed.customLaunchers.map(cleanLauncherName).filter(l => !STANDARD_LAUNCHERS.includes(l)))]
             : [];
           state.goty = (parsed.goty && typeof parsed.goty === 'object') ? parsed.goty : {};
+          state.gotyUpdatedAt = Number(parsed.gotyUpdatedAt) || 0;
           state.games = Array.isArray(parsed.games)
             ? parsed.games.filter(g => !g?.deletedAt).map(normalizeGame)
             : [];
@@ -2165,7 +2166,6 @@
       </div>
     `;
 
-    // Schedule decelerating clack sounds & title ticker across ~2.5s
     const soundOffsets = [90, 210, 360, 520, 710, 930, 1140, 1380, 1650, 1930, 2180, 2360];
     soundOffsets.forEach((ms, i) => {
       const tid = setTimeout(() => {
@@ -2617,7 +2617,6 @@
     if (activeTab === 'stats') renderStats();
     if (activeTab === 'settings') renderSettings();
 
-    // Keep open ranking / GOTY modals in sync when games are modified or deleted
     if (document.getElementById('rankingModal').classList.contains('open') && activeRankingKey) {
       renderStats();
       populateRankingModal(activeRankingKey);
@@ -2684,7 +2683,6 @@
     let lastVal = cleanLauncherName(platform);
     sel.addEventListener('change', () => {
       if (sel.value === '__ADD_NEW__') {
-        // Defer prompt slightly so iOS Safari closes the native select wheel cleanly first
         setTimeout(() => {
           const name = prompt(t('msg_new_launcher_prompt'));
           if (name && name.trim()) {
@@ -2874,7 +2872,6 @@
       const gIds = (claims.P136 || []).map(c => c.mainsnak?.datavalue?.value?.id).filter(Boolean);
       gIds.forEach(gid => genreQids.add(gid));
 
-      // Extract earliest full release date (P577), fallback to earliest year
       const fullDates = [];
       const years = [];
       (claims.P577 || []).forEach(c => {
@@ -3141,6 +3138,7 @@
         const rk = parseInt(btn.getAttribute('data-rm-goty-rank'), 10);
         if (state.goty[yr]) {
           state.goty[yr][rk - 1] = null;
+          state.gotyUpdatedAt = Date.now();
           saveState();
           renderAll();
           openDetailModal(g.id, draft);
@@ -3169,6 +3167,7 @@
     }
     state.goty[year] = state.goty[year].map((id, i) => (id === gameId && i !== rankIdx) ? null : id);
     state.goty[year][rankIdx] = gameId;
+    state.gotyUpdatedAt = Date.now();
     saveState();
     renderAll();
     showToast(`🏆 ${year} #${rankIdx + 1}`);
@@ -3330,7 +3329,6 @@
 
       if (batchRunning && (!g.genres.length || !g.releaseDate || !g.cover)) {
         try {
-          // Strict gamesOnly in batch mode to avoid false matches (books/movies) on typos
           const hits = await searchWikidata(g.title, { gamesOnly: true });
           if (hits.length) {
             const best = hits.find(h => h.title.toLowerCase() === g.title.toLowerCase()) || hits[0];
@@ -3467,16 +3465,54 @@
         }
 
         if (parsed.goty && typeof parsed.goty === 'object') {
-          for (const [yr, arr] of Object.entries(parsed.goty)) {
-            if (!Array.isArray(arr)) continue;
-            ensureGotyYear(yr);
+          const validGameIds = new Set(state.games.map(g => g.id));
+          const mapGotyArr = (arr) => {
+            const out = [null, null, null, null, null];
+            if (!Array.isArray(arr)) return out;
             arr.slice(0, 5).forEach((gid, idx) => {
               if (!gid) return;
               const mappedId = idMap.get(gid) || gid;
-              if (!state.goty[yr][idx] && state.games.some(g => g.id === mappedId)) {
-                state.goty[yr][idx] = mappedId;
-              }
+              if (validGameIds.has(mappedId)) out[idx] = mappedId;
             });
+            return out;
+          };
+
+          const hasExplicitGotyTs = Number(parsed.gotyUpdatedAt) > 0;
+          const hasIncomingGotyEntries = Object.values(parsed.goty).some(
+            arr => Array.isArray(arr) && arr.some(Boolean)
+          );
+          const parsedExportTs = parsed.exportedAt ? Date.parse(parsed.exportedAt) : 0;
+          const incomingGotyTs = hasExplicitGotyTs
+            ? Number(parsed.gotyUpdatedAt)
+            : (hasIncomingGotyEntries && Number.isFinite(parsedExportTs) ? parsedExportTs : 0);
+          const localGotyTs = Number(state.gotyUpdatedAt) || 0;
+
+          if (incomingGotyTs > localGotyTs) {
+            if (hasExplicitGotyTs) {
+              // Authoritative sync from newer v1.1.2+ backup (preserves re-rankings, clears, and deleted years)
+              const nextGoty = {};
+              for (const [yr, arr] of Object.entries(parsed.goty)) {
+                if (!Array.isArray(arr)) continue;
+                nextGoty[yr] = mapGotyArr(arr);
+              }
+              state.goty = nextGoty;
+            } else {
+              // Legacy backup (e.g. v1.1.1) with GOTY entries: update matching years cleanly
+              for (const [yr, arr] of Object.entries(parsed.goty)) {
+                if (!Array.isArray(arr)) continue;
+                state.goty[yr] = mapGotyArr(arr);
+              }
+            }
+            state.gotyUpdatedAt = incomingGotyTs;
+          } else {
+            // Older or un-timestamped backup: non-destructively fill empty slots only
+            for (const [yr, arr] of Object.entries(parsed.goty)) {
+              if (!Array.isArray(arr)) continue;
+              ensureGotyYear(yr);
+              mapGotyArr(arr).forEach((mappedId, idx) => {
+                if (mappedId && !state.goty[yr][idx]) state.goty[yr][idx] = mappedId;
+              });
+            }
           }
         }
 
@@ -3499,6 +3535,7 @@
     state.games = [];
     state.customLaunchers = [];
     state.goty = {};
+    state.gotyUpdatedAt = 0;
     pickerState.candidates = [];
     pickerState.winnerId = null;
     pickerState.excludedIds.clear();
@@ -3543,7 +3580,6 @@
       });
     });
 
-    // Escape key closes topmost open modal
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') closeTopmostModal();
     });
@@ -3634,7 +3670,6 @@
       if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btnAddGenreChip').click(); }
     });
 
-    // Enter in Title field triggers API search
     document.getElementById('editTitle').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); runEditorSearch(); }
     });
@@ -3673,18 +3708,22 @@
       const g = state.games.find(x => x.id === currentDetailGameId);
       if (!g || !confirm(t('msg_confirm_delete'))) return;
       state.games = state.games.filter(x => x.id !== g.id);
+      let gotyChanged = false;
       for (const yr of Object.keys(state.goty || {})) {
         if (Array.isArray(state.goty[yr])) {
-          state.goty[yr] = state.goty[yr].map(id => id === g.id ? null : id);
+          state.goty[yr] = state.goty[yr].map(id => {
+            if (id === g.id) { gotyChanged = true; return null; }
+            return id;
+          });
         }
       }
+      if (gotyChanged) state.gotyUpdatedAt = Date.now();
       saveState();
       closeModal('detailModal');
       renderAll();
       showToast(t('msg_deleted'));
     });
 
-    // Sound toggle inside Picker header
     document.getElementById('btnToggleSound').addEventListener('click', (e) => {
       e.stopPropagation();
       state.soundEnabled = !state.soundEnabled;
@@ -3762,6 +3801,7 @@
       const yr = String(parseInt(document.getElementById('gotyAddYearInput').value, 10) || '');
       if (yr.length !== 4) return;
       ensureGotyYear(yr);
+      state.gotyUpdatedAt = Date.now();
       saveState();
       renderGotyTimelineModal();
       renderStats();
@@ -3777,7 +3817,10 @@
       if (clearBtn) {
         const yr = clearBtn.getAttribute('data-goty-clear-year');
         const idx = parseInt(clearBtn.getAttribute('data-goty-clear-idx'), 10);
-        if (state.goty[yr]) state.goty[yr][idx] = null;
+        if (state.goty[yr]) {
+          state.goty[yr][idx] = null;
+          state.gotyUpdatedAt = Date.now();
+        }
         saveState();
         renderGotyTimelineModal();
         renderAll();
@@ -3788,6 +3831,7 @@
         const yr = delYearBtn.getAttribute('data-goty-del-year');
         if (confirm(t('msg_confirm_del_year', { y: yr }))) {
           delete state.goty[yr];
+          state.gotyUpdatedAt = Date.now();
           saveState();
           renderGotyTimelineModal();
           renderAll();
