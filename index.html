@@ -16,6 +16,7 @@
 
   <style>
     :root, [data-theme="midnight"] {
+      color-scheme: dark;
       --bg: #0f1218;
       --panel: #171c26;
       --panel-2: #1f2633;
@@ -88,7 +89,7 @@
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html { height: 100%; background: var(--bg); overscroll-behavior-y: none; }
+    html { height: 100%; background: var(--bg); overscroll-behavior-y: none; color-scheme: dark; }
     body {
       margin: 0;
       min-height: 100vh;
@@ -102,6 +103,7 @@
       padding-left: env(safe-area-inset-left);
       padding-right: env(safe-area-inset-right);
     }
+    body.modal-open { overflow: hidden; }
 
     /* Welcome / Splash Screen */
     #welcomeScreen {
@@ -164,6 +166,12 @@
       background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
       border-radius: 8px; padding: 8px 10px; font-size: .9rem; font-family: inherit;
     }
+    input[type="date"] {
+      min-width: 145px;
+      min-height: 36px;
+      -webkit-appearance: none;
+      appearance: none;
+    }
     input:focus, select:focus, textarea:focus {
       outline: none;
       border-color: var(--accent);
@@ -211,6 +219,14 @@
       background: rgba(245,197,66,.12); border: 1px solid rgba(245,197,66,.4);
       padding: 1px 6px; border-radius: 999px; font-size: .74rem;
     }
+    .goty-rm-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      border: none; background: transparent; color: var(--gold);
+      font-size: .9rem; line-height: 1; padding: 0;
+      min-width: 24px; min-height: 24px; margin: -3px -4px -3px 2px;
+      border-radius: 999px;
+    }
+    .goty-rm-btn:hover { background: rgba(245,197,66,.22); }
 
     /* Main Containers */
     main { width: 100%; max-width: 1280px; margin: 0 auto; padding: 14px 16px; flex: 1 0 auto; }
@@ -279,7 +295,7 @@
     .game-info-row .sep { opacity: .45; }
     .game-info-row .val-strong { color: var(--text); font-weight: 600; }
     .game-info-row .val-free { color: var(--accent-2); font-weight: 700; }
-    .game-sub-row { font-size: .75rem; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
+    .game-sub-row { font-size: .76rem; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
     /* Backlog Picker & Spin Wheel */
     .picker-hub { margin-bottom: 16px; }
@@ -287,12 +303,13 @@
       display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;
       user-select: none;
     }
-    .picker-header h2 { margin: 0; font-size: 1.02rem; display: flex; align-items: center; gap: 8px; }
+    .picker-header h2 { margin: 0; font-size: 1.02rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .picker-header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .picker-body { margin-top: 12px; display: flex; flex-direction: column; gap: 12px; }
     .picker-body.collapsed { display: none; }
     .chip-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .wheel-stage {
-      display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 16px; align-items: center;
+      display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 16px; align-items: center;
     }
     .wheel-wrap {
       position: relative; width: 100%; max-width: 320px; aspect-ratio: 1; margin: 0 auto;
@@ -310,24 +327,124 @@
     .winner-box {
       background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 14px; display: flex; flex-direction: column; gap: 10px;
+      min-height: 158px; justify-content: center; position: relative; overflow: hidden;
+    }
+    .winner-box.winner-reveal {
+      animation: winnerFlash .65s ease-out;
+      border-color: color-mix(in srgb, var(--gold) 65%, var(--border));
+    }
+    @keyframes winnerFlash {
+      0% { transform: scale(.97); box-shadow: 0 0 0 0 rgba(245, 197, 66, .55); }
+      50% { transform: scale(1.01); box-shadow: 0 0 26px 4px rgba(245, 197, 66, .28); }
+      100% { transform: scale(1); box-shadow: none; }
     }
     .winner-card-inner { display: flex; gap: 12px; align-items: center; }
+
+    /* 3D Flying Dice Animation Stage */
+    .dice-stage {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 14px; padding: 8px 4px; text-align: center;
+    }
+    .dice-arena {
+      position: relative; width: 120px; height: 104px;
+      display: flex; align-items: center; justify-content: center;
+      perspective: 460px;
+    }
+    .dice-arc {
+      width: 56px; height: 56px;
+      transform-style: preserve-3d;
+      animation: diceFlyBounce 2.5s cubic-bezier(.22, .61, .36, 1) forwards;
+    }
+    .dice-cube {
+      width: 56px; height: 56px; position: relative;
+      transform-style: preserve-3d;
+      animation: diceTumble 2.5s cubic-bezier(.15, .82, .25, 1) forwards;
+    }
+    .dice-face {
+      position: absolute; inset: 0;
+      background: linear-gradient(145deg, #f8fafc, #dbe4f0);
+      border: 2px solid #94a3b8;
+      border-radius: 10px;
+      box-shadow: inset 0 0 8px rgba(15, 23, 42, .16);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 6px;
+      gap: 2px;
+      backface-visibility: hidden;
+    }
+    .dice-pip {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: #0f172a; margin: auto;
+    }
+    .dice-face.f1 .dice-pip { background: var(--danger); width: 12px; height: 12px; }
+    .dice-face.f1 { transform: rotateY(0deg) translateZ(28px); }
+    .dice-face.f2 { transform: rotateY(90deg) translateZ(28px); }
+    .dice-face.f3 { transform: rotateX(90deg) translateZ(28px); }
+    .dice-face.f4 { transform: rotateX(-90deg) translateZ(28px); }
+    .dice-face.f5 { transform: rotateY(-90deg) translateZ(28px); }
+    .dice-face.f6 { transform: rotateY(180deg) translateZ(28px); }
+
+    .dice-shadow {
+      position: absolute; bottom: 4px; left: 50%;
+      width: 54px; height: 12px; border-radius: 50%;
+      background: rgba(0,0,0,.48);
+      filter: blur(3px);
+      transform: translateX(-50%);
+      animation: diceShadowPulse 2.5s ease-in-out forwards;
+    }
+    .dice-ticker {
+      font-weight: 800; font-size: .96rem; color: var(--accent);
+      min-height: 1.3em; max-width: 100%;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      padding: 3px 12px; border-radius: 999px;
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+
+    @keyframes diceFlyBounce {
+      0%   { transform: translate(-42px, 16px) scale(.85); }
+      18%  { transform: translate(-18px, -34px) scale(1.08); }
+      38%  { transform: translate(12px, 12px) scale(.96); }
+      54%  { transform: translate(22px, -22px) scale(1.04); }
+      70%  { transform: translate(6px, 12px) scale(.98); }
+      82%  { transform: translate(-4px, -9px) scale(1.02); }
+      92%  { transform: translate(0px, 10px) scale(.99); }
+      100% { transform: translate(0px, 8px) scale(1); }
+    }
+    @keyframes diceTumble {
+      0%   { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+      30%  { transform: rotateX(420deg) rotateY(330deg) rotateZ(180deg); }
+      65%  { transform: rotateX(780deg) rotateY(650deg) rotateZ(310deg); }
+      88%  { transform: rotateX(1020deg) rotateY(930deg) rotateZ(355deg); }
+      100% { transform: rotateX(1080deg) rotateY(1080deg) rotateZ(360deg); }
+    }
+    @keyframes diceShadowPulse {
+      0%   { transform: translateX(-85%) scale(.8); opacity: .5; }
+      18%  { transform: translateX(-65%) scale(.42); opacity: .22; }
+      38%  { transform: translateX(-38%) scale(1); opacity: .6; }
+      54%  { transform: translateX(-30%) scale(.52); opacity: .28; }
+      70%  { transform: translateX(-44%) scale(.96); opacity: .55; }
+      82%  { transform: translateX(-52%) scale(.72); opacity: .36; }
+      100% { transform: translateX(-50%) scale(.92); opacity: .55; }
+    }
 
     /* Stats Grid */
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
       gap: 14px;
     }
     .stat-card {
       background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 14px; display: flex; flex-direction: column; gap: 10px;
+      min-width: 0;
     }
     .stat-card.clickable { cursor: pointer; transition: border-color .15s ease, transform .12s ease; }
     .stat-card.clickable:hover { border-color: var(--accent); transform: translateY(-1px); }
     .stat-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .stat-card-head h3 { margin: 0; font-size: .98rem; }
-    .stat-card-head .more-hint { font-size: .75rem; color: var(--accent); font-weight: 600; }
+    .stat-card-head .more-hint { font-size: .75rem; color: var(--accent); font-weight: 600; white-space: nowrap; }
 
     .rank-list { display: flex; flex-direction: column; gap: 6px; }
     .rank-row {
@@ -336,7 +453,7 @@
     }
     .rank-row.clickable-row { cursor: pointer; }
     .rank-row.clickable-row:hover { outline: 1px solid var(--accent); }
-    .rank-num { width: 28px; font-weight: 800; color: var(--muted); text-align: center; flex-shrink: 0; }
+    .rank-num { width: 32px; font-weight: 800; color: var(--muted); text-align: center; flex-shrink: 0; }
     .rank-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
     .rank-metric { font-weight: 700; white-space: nowrap; color: var(--accent); font-size: .82rem; }
     .rank-sub { font-size: .74rem; color: var(--muted); white-space: nowrap; }
@@ -364,14 +481,14 @@
     .legend-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .insight-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .insight-box { background: var(--panel-2); border-radius: 8px; padding: 9px 10px; }
+    .insight-box { background: var(--panel-2); border-radius: 8px; padding: 9px 10px; min-width: 0; }
     .insight-box .lbl { font-size: .72rem; color: var(--muted); margin-bottom: 3px; }
-    .insight-box .val { font-size: .92rem; font-weight: 700; }
+    .insight-box .val { font-size: .92rem; font-weight: 700; word-break: break-word; }
     .insight-box .sub { font-size: .74rem; color: var(--muted); margin-top: 2px; }
 
     /* Settings */
-    .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
-    .settings-section { display: flex; flex-direction: column; gap: 10px; }
+    .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 14px; }
+    .settings-section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
     .field-row { display: flex; flex-direction: column; gap: 4px; }
     .field-row label { font-size: .8rem; color: var(--muted); font-weight: 600; }
     .inline-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -404,7 +521,12 @@
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
     .modal-head h2 { margin: 0; font-size: 1.05rem; }
-    .modal-body { padding: 14px 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+    .modal-body {
+      padding: 14px 16px; overflow-y: auto; flex: 1;
+      display: flex; flex-direction: column; gap: 12px;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
     .modal-foot {
       padding: 11px 16px; border-top: 1px solid var(--border);
       display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;
@@ -437,19 +559,20 @@
       background: color-mix(in srgb, var(--accent) 22%, transparent);
       border-color: var(--accent); font-weight: 700;
     }
-    .genre-chip .rm { opacity: .7; font-weight: 700; padding: 0 2px; }
+    .genre-chip .rm { opacity: .7; font-weight: 700; padding: 0 3px; }
     .genre-chip .rm:hover { color: var(--danger); opacity: 1; }
 
     .copy-row { display: grid; grid-template-columns: 1fr 110px auto; gap: 8px; align-items: center; }
 
     /* Detail Modal */
     .detail-hero { display: flex; gap: 14px; align-items: flex-start; }
+    .detail-hero-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
     .detail-cover {
       width: 110px; height: 146px; border-radius: 10px; object-fit: cover;
       background: var(--panel-2); border: 1px solid var(--border); flex-shrink: 0;
       display: flex; align-items: center; justify-content: center; font-size: 2rem; color: var(--muted);
     }
-    .detail-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 8px; }
+    .detail-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
     .detail-stat { background: var(--panel-2); border-radius: 8px; padding: 8px 10px; }
     .detail-stat .k { font-size: .72rem; color: var(--muted); }
     .detail-stat .v { font-size: .95rem; font-weight: 700; margin-top: 2px; }
@@ -496,21 +619,37 @@
       padding: 9px 16px; border-radius: 999px; font-size: .85rem; font-weight: 600;
       z-index: 300; opacity: 0; pointer-events: none; transition: opacity .25s ease;
       box-shadow: 0 8px 24px rgba(0,0,0,.45);
+      max-width: calc(100vw - 32px); text-align: center;
     }
     #toast.show { opacity: 1; }
 
-    /* Responsive */
+    /* Responsive (iPhone / Mobile) */
     @media (max-width: 860px) {
       .desktop-nav { display: none; }
       .bottom-nav { display: grid; }
       .lib-layout { grid-template-columns: 1fr; }
       .mobile-search-bar { display: flex; }
+      .desktop-only-filter { display: none !important; }
       #filtersPanel { display: none; }
       #filtersPanel.mobile-open { display: block; margin-bottom: 10px; }
       .wheel-stage { grid-template-columns: 1fr; }
       .form-grid { grid-template-columns: 1fr; }
       .detail-hero { flex-direction: column; }
+      .detail-hero-info { width: 100%; }
       .detail-cover { width: 92px; height: 122px; }
+      /* Prevent iOS Safari auto-zoom on inputs/selects/textareas (< 16px) */
+      input, select, textarea,
+      input.small, select.small {
+        font-size: 16px;
+      }
+      input[type="date"] {
+        min-height: 40px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .kpi-grid .kpi:first-child { grid-column: 1 / -1; }
     }
   </style>
 </head>
@@ -547,8 +686,8 @@
       <div class="lib-layout">
         <!-- Filters Panel -->
         <aside class="panel filters" id="filtersPanel">
-          <label for="filterSearch" data-i18n="lbl_search">Search</label>
-          <input type="search" id="filterSearch" placeholder="Title, genre, launcher, note..." data-i18n-ph="ph_search" />
+          <label for="filterSearch" class="desktop-only-filter" data-i18n="lbl_search">Search</label>
+          <input type="search" id="filterSearch" class="desktop-only-filter" placeholder="Title, genre, launcher, note..." data-i18n-ph="ph_search" />
 
           <label for="filterStatus" data-i18n="lbl_status">Status</label>
           <select id="filterStatus"></select>
@@ -568,7 +707,7 @@
 
           <label class="checkline">
             <input type="checkbox" id="filterMissingMeta" />
-            <span data-i18n="chk_missing_meta">Missing Cover / Genre</span>
+            <span data-i18n="chk_missing_meta">Missing Cover / Genre / Release</span>
           </label>
           <label class="checkline">
             <input type="checkbox" id="filterUnratedOnly" />
@@ -598,7 +737,10 @@
       <div class="panel picker-hub">
         <div class="picker-header" id="pickerToggleHead">
           <h2>🎲 <span data-i18n="picker_title">Random Picker & Spin Wheel</span> <span class="pill" id="pickerPoolCount">0</span></h2>
-          <button class="small ghost" id="btnTogglePicker" type="button">▾</button>
+          <div class="picker-header-actions">
+            <button class="small ghost" id="btnToggleSound" type="button" title="Toggle Sound">🔊</button>
+            <button class="small ghost" id="btnTogglePicker" type="button">▾</button>
+          </div>
         </div>
         <div class="picker-body" id="pickerBody">
           <div>
@@ -680,7 +822,7 @@
           <div class="field-row">
             <label for="settingRawgKey" data-i18n="set_rawg_key">RAWG API Key</label>
             <div class="inline-row">
-              <input type="password" id="settingRawgKey" style="flex:1;min-width:160px;" placeholder="Enter RAWG API key..." />
+              <input type="password" id="settingRawgKey" style="flex:1;min-width:160px;" placeholder="Enter RAWG API key..." data-i18n-ph="ph_rawg_key" />
               <button class="primary small" id="btnSaveRawgKey" data-i18n="btn_save">Save</button>
             </div>
             <span class="small-text muted" id="rawgKeyStatus"></span>
@@ -702,7 +844,7 @@
         <div class="panel settings-section">
           <h2 data-i18n="set_maint_title">Data Maintenance</h2>
           <p class="small-text muted" style="margin:0;" data-i18n="set_batch_desc">
-            Automatically fills missing Covers, Genres, and Release Years using RAWG (primary) with Steam/CheapShark and Wikidata as fallbacks. Existing values are never overwritten.
+            Automatically fills missing Covers, Genres, and Release Dates using RAWG (primary) with Steam/CheapShark and Wikidata as fallbacks. Existing values are never overwritten.
           </p>
           <div class="small-text" id="missingMetaSummary"></div>
           <div class="inline-row">
@@ -751,7 +893,7 @@
           <div class="full">
             <label for="editTitle" data-i18n="lbl_title">Title</label>
             <div class="inline-row">
-              <input type="text" id="editTitle" style="flex:1;min-width:150px;" placeholder="Game title..." />
+              <input type="text" id="editTitle" style="flex:1;min-width:150px;" placeholder="Game title..." data-i18n-ph="ph_game_title" />
               <select id="searchSourceSelect" class="small" title="Search Source">
                 <option value="rawg">RAWG</option>
                 <option value="cheapshark">Steam / CheapShark</option>
@@ -773,8 +915,8 @@
             </select>
           </div>
           <div>
-            <label for="editReleaseYear" data-i18n="lbl_release_year">Release Year</label>
-            <input type="number" id="editReleaseYear" min="1970" max="2035" placeholder="e.g. 2024" />
+            <label for="editReleaseDate" data-i18n="lbl_release_date">Release Date</label>
+            <input type="date" id="editReleaseDate" />
           </div>
 
           <div>
@@ -800,7 +942,7 @@
             <label data-i18n="lbl_genres_hint">Genres (click a genre to mark ★ Primary)</label>
             <div class="genre-chips" id="editGenreChips" style="margin-bottom:6px;"></div>
             <div class="inline-row">
-              <input type="text" id="editNewGenreInput" list="genreDatalist" style="flex:1;" placeholder="Add genre..." />
+              <input type="text" id="editNewGenreInput" list="genreDatalist" style="flex:1;" placeholder="Add genre..." data-i18n-ph="ph_add_genre" />
               <datalist id="genreDatalist"></datalist>
               <button class="small" id="btnAddGenreChip" type="button">+ <span data-i18n="btn_add">Add</span></button>
             </div>
@@ -818,7 +960,7 @@
           <!-- Notes -->
           <div class="full">
             <label for="editNotes" data-i18n="lbl_notes">Notes</label>
-            <textarea id="editNotes" rows="3" placeholder="DLCs, thoughts, server info..."></textarea>
+            <textarea id="editNotes" rows="3" placeholder="DLCs, thoughts, server info..." data-i18n-ph="ph_notes"></textarea>
           </div>
         </div>
       </div>
@@ -889,7 +1031,7 @@
         <button class="small ghost" data-close="gotyPickModal">✕</button>
       </div>
       <div class="modal-body">
-        <input type="search" id="gotyPickSearch" placeholder="Search your library..." />
+        <input type="search" id="gotyPickSearch" placeholder="Search your library..." data-i18n-ph="ph_search_library" />
         <div class="rank-list" id="gotyPickList" style="max-height:360px;overflow-y:auto;"></div>
       </div>
       <div class="modal-foot">
@@ -923,8 +1065,13 @@
       btn_not_today: 'Not Today', btn_open_details: 'Open Details', btn_played_today: 'Last Played → Today',
       btn_add_year: 'Add Year', btn_reset_sort: 'Reset',
       ph_search: 'Title, genre, launcher, note...',
+      ph_rawg_key: 'Enter RAWG API key...',
+      ph_game_title: 'Game title...',
+      ph_add_genre: 'Add genre...',
+      ph_notes: 'DLCs, thoughts, server info...',
+      ph_search_library: 'Search your library...',
       lbl_search: 'Search', lbl_status: 'Status', lbl_launcher: 'Launcher', lbl_genre: 'Genre',
-      lbl_price_filter: 'Price', lbl_title: 'Title', lbl_release_year: 'Release Year',
+      lbl_price_filter: 'Price', lbl_title: 'Title', lbl_release_date: 'Release Date',
       lbl_hours: 'Playtime (Hours)', lbl_rating: 'Rating (1-10, empty = Unrated)',
       lbl_last_played: 'Last Played', lbl_cover_url: 'Cover URL',
       lbl_genres_hint: 'Genres (click a genre to mark ★ Primary)',
@@ -932,16 +1079,17 @@
       lbl_wheel_size: 'Segments:',
       opt_all: 'All', opt_paid_only: 'Paid only', opt_free_only: 'Free only',
       opt_add_launcher: '+ Add new launcher...',
-      chk_missing_meta: 'Missing Cover / Genre', chk_unrated: 'Unrated only', chk_goty: 'Personal GOTY only',
+      chk_missing_meta: 'Missing Cover / Genre / Release', chk_unrated: 'Unrated only', chk_goty: 'Personal GOTY only',
       status_Active: 'Active', status_Completed: 'Done', status_Dropped: 'Dropped', status_Backlog: 'Backlog',
       kpi_playtime: 'Overall Playtime', kpi_games: 'Games', kpi_spent: 'Total Spent',
       kpi_eur_h: 'Avg €/h (Paid)', kpi_rating: 'Avg Rating',
-      unit_y: 'y', unit_d: 'd', unit_h: 'h', free_lbl: 'Free', unrated_lbl: 'Unrated',
+      paid_lbl: 'Paid', unit_y: 'y', unit_d: 'd', unit_h: 'h', free_lbl: 'Free', unrated_lbl: 'Unrated',
       sort_lastPlayed: 'Last Played', sort_hours: 'Hours', sort_rating: 'Rating',
       sort_price: 'Price', sort_eurPerHour: '€/h', sort_title: 'Title', sort_releaseYear: 'Year',
       picker_title: 'Random Picker & Spin Wheel', picker_pool_lbl: 'Pool:',
       picker_presets_lbl: '1-Click Presets (optional):',
       picker_empty_hint: 'Roll the dice or spin the wheel to pick your next game.',
+      picker_rolling: 'Rolling the dice...',
       pool_backlog: 'Backlog', pool_unplayed: 'Unplayed (0.0 h)', pool_active: 'Active',
       pool_all: 'All Games', pool_filter: 'Current Library Filter',
       preset_dust: 'Dust Collector (1y+)', preset_moneypit: 'Money Pit Rescue',
@@ -952,7 +1100,7 @@
       set_export_no_key: 'Exclude RAWG API Key from export',
       set_sync_hint: 'Includes games, custom launchers, and Personal GOTY rankings. Supports both hours and minutes playtimes and cleans "(PC)" launcher suffixes automatically.',
       set_maint_title: 'Data Maintenance',
-      set_batch_desc: 'Automatically fills missing Covers, Genres, and Release Years using RAWG (primary) with Steam/CheapShark and Wikidata as fallbacks. Existing values are never overwritten.',
+      set_batch_desc: 'Automatically fills missing Covers, Genres, and Release Dates using RAWG (primary) with Steam/CheapShark and Wikidata as fallbacks. Existing values are never overwritten.',
       set_danger_title: 'Danger Zone',
       set_reset_desc: 'Permanently deletes all local games, custom launchers, and GOTY entries from this browser. Export a JSON backup first!',
       stat_goty_title: 'Personal GOTY / Hall of Fame', stat_open_all: 'View all ▸',
@@ -971,14 +1119,18 @@
       msg_no_pool: 'No games match this pool / preset.',
       msg_new_launcher_prompt: 'Enter name of the new launcher:',
       msg_confirm_delete: 'Delete this game permanently?',
+      msg_confirm_del_year: 'Remove year {y} from GOTY?',
       msg_confirm_reset_1: 'WARNING: This will permanently delete all {n} games, custom launchers, and GOTY entries! Continue?',
       msg_confirm_reset_2: 'Final confirmation: Type RESET to wipe the entire local database:',
       msg_db_reset: 'Database has been reset.',
       msg_goty_replace: 'Rank #{r} for {y} is currently "{t}". Replace it?',
       msg_import_done: 'Import complete: {a} added, {u} updated.',
+      msg_invalid_json: 'Invalid JSON format.',
+      msg_rating_range: 'Rating must be between 1 and 10 (or empty).',
+      msg_sound_on: 'Sound enabled', msg_sound_off: 'Sound muted',
       msg_rawg_missing: 'No RAWG API key set in Settings. Switch to Steam/CheapShark or Wikidata, or add a key in Settings.',
       msg_searching: 'Searching...', msg_no_results: 'No results found.',
-      msg_missing_summary: '{c} missing Cover · {g} missing Genre · {y} missing Release Year ({t} games total to check)'
+      msg_missing_summary: '{c} missing Cover · {g} missing Genre · {d} missing Release Date ({t} games total to check)'
     },
     de: {
       tab_library: 'Bibliothek', tab_backlog: 'Backlog', tab_stats: 'Statistiken', tab_settings: 'Einstellungen',
@@ -992,8 +1144,13 @@
       btn_not_today: 'Nicht heute', btn_open_details: 'Details öffnen', btn_played_today: 'Last Played → Heute',
       btn_add_year: 'Jahr hinzufügen', btn_reset_sort: 'Reset',
       ph_search: 'Titel, Genre, Launcher, Notiz...',
+      ph_rawg_key: 'RAWG API-Key eingeben...',
+      ph_game_title: 'Spieletitel...',
+      ph_add_genre: 'Genre hinzufügen...',
+      ph_notes: 'DLCs, Eindrücke, Server-Infos...',
+      ph_search_library: 'Bibliothek durchsuchen...',
       lbl_search: 'Suche', lbl_status: 'Status', lbl_launcher: 'Launcher', lbl_genre: 'Genre',
-      lbl_price_filter: 'Preis', lbl_title: 'Titel', lbl_release_year: 'Release-Jahr',
+      lbl_price_filter: 'Preis', lbl_title: 'Titel', lbl_release_date: 'Release-Datum',
       lbl_hours: 'Spielzeit (Stunden)', lbl_rating: 'Bewertung (1-10, leer = Unbewertet)',
       lbl_last_played: 'Zuletzt gespielt', lbl_cover_url: 'Cover-URL',
       lbl_genres_hint: 'Genres (antippen für ★ Haupt-Genre)',
@@ -1001,16 +1158,17 @@
       lbl_wheel_size: 'Felder:',
       opt_all: 'Alle', opt_paid_only: 'Nur bezahlt', opt_free_only: 'Nur kostenlos',
       opt_add_launcher: '+ Neuen Launcher hinzufügen...',
-      chk_missing_meta: 'Ohne Cover / Genre', chk_unrated: 'Nur unbewertet', chk_goty: 'Nur Personal GOTY',
+      chk_missing_meta: 'Ohne Cover / Genre / Release', chk_unrated: 'Nur unbewertet', chk_goty: 'Nur Personal GOTY',
       status_Active: 'Aktiv', status_Completed: 'Durchgespielt', status_Dropped: 'Abgebrochen', status_Backlog: 'Backlog',
       kpi_playtime: 'Gesamtspielzeit', kpi_games: 'Spiele', kpi_spent: 'Ausgaben gesamt',
       kpi_eur_h: 'Ø €/h (Bezahlt)', kpi_rating: 'Ø Bewertung',
-      unit_y: 'J', unit_d: 'T', unit_h: 'Std', free_lbl: 'Free', unrated_lbl: 'Unbewertet',
+      paid_lbl: 'Bezahlt', unit_y: 'J', unit_d: 'T', unit_h: 'Std', free_lbl: 'Free', unrated_lbl: 'Unbewertet',
       sort_lastPlayed: 'Zuletzt gespielt', sort_hours: 'Stunden', sort_rating: 'Bewertung',
       sort_price: 'Preis', sort_eurPerHour: '€/h', sort_title: 'Titel', sort_releaseYear: 'Jahr',
       picker_title: 'Random Picker & Glücksrad', picker_pool_lbl: 'Lostopf:',
       picker_presets_lbl: '1-Klick-Presets (optional):',
       picker_empty_hint: 'Würfle oder dreh das Glücksrad für dein nächstes Spiel.',
+      picker_rolling: 'Würfel rollt...',
       pool_backlog: 'Nur Backlog', pool_unplayed: 'Ungespielt (0,0 h)', pool_active: 'Aktiv',
       pool_all: 'Alle Spiele', pool_filter: 'Aktueller Bibliothek-Filter',
       preset_dust: 'Staubfänger (1J+)', preset_moneypit: 'Geld abspielen',
@@ -1021,7 +1179,7 @@
       set_export_no_key: 'RAWG API-Key beim Export auslassen',
       set_sync_hint: 'Enthält Spiele, eigene Launcher und Personal GOTY. Unterstützt Spielzeiten in Stunden & Minuten und bereinigt automatisch „(PC)“-Endungen.',
       set_maint_title: 'Datenpflege',
-      set_batch_desc: 'Lädt automatisch fehlende Cover, Genres und Release-Jahre über RAWG (Hauptquelle) mit Steam/CheapShark und Wikidata als Fallback nach. Vorhandene Daten bleiben unberührt.',
+      set_batch_desc: 'Lädt automatisch fehlende Cover, Genres und Release-Daten über RAWG (Hauptquelle) mit Steam/CheapShark und Wikidata als Fallback nach. Vorhandene Daten bleiben unberührt.',
       set_danger_title: 'Gefahrenzone',
       set_reset_desc: 'Löscht dauerhaft alle lokalen Spiele, eigenen Launcher und GOTY-Einträge in diesem Browser. Vorher JSON-Backup exportieren!',
       stat_goty_title: 'Personal GOTY / Hall of Fame', stat_open_all: 'Alle anzeigen ▸',
@@ -1040,14 +1198,18 @@
       msg_no_pool: 'Keine Spiele in diesem Lostopf / Preset gefunden.',
       msg_new_launcher_prompt: 'Name des neuen Launchers eingeben:',
       msg_confirm_delete: 'Dieses Spiel dauerhaft löschen?',
+      msg_confirm_del_year: 'Jahr {y} aus der GOTY-Liste entfernen?',
       msg_confirm_reset_1: 'WARNUNG: Alle {n} Spiele, eigenen Launcher und GOTY-Einträge werden dauerhaft gelöscht! Fortfahren?',
       msg_confirm_reset_2: 'Letzte Bestätigung: Tippe RESET ein, um die lokale Datenbank zu leeren:',
       msg_db_reset: 'Datenbank wurde zurückgesetzt.',
       msg_goty_replace: 'Platz #{r} für {y} ist aktuell „{t}“. Überschreiben?',
       msg_import_done: 'Import fertig: {a} hinzugefügt, {u} aktualisiert.',
+      msg_invalid_json: 'Ungültiges JSON-Format.',
+      msg_rating_range: 'Bewertung muss zwischen 1 und 10 liegen (oder leer sein).',
+      msg_sound_on: 'Sound aktiviert', msg_sound_off: 'Sound stummgeschaltet',
       msg_rawg_missing: 'Kein RAWG API-Key in den Einstellungen hinterlegt. Schalte auf Steam/CheapShark oder Wikidata um oder hinterlege deinen Key.',
       msg_searching: 'Suche läuft...', msg_no_results: 'Keine Treffer gefunden.',
-      msg_missing_summary: '{c} ohne Cover · {g} ohne Genre · {y} ohne Release-Jahr ({t} Spiele insgesamt zu prüfen)'
+      msg_missing_summary: '{c} ohne Cover · {g} ohne Genre · {d} ohne Release-Datum ({t} Spiele insgesamt zu prüfen)'
     }
   };
 
@@ -1058,6 +1220,7 @@
     apiKeyUpdatedAt: null,
     theme: 'midnight',
     lang: 'en',
+    soundEnabled: true,
     customLaunchers: [],
     goty: {} // { "2026": [id1, id2, null, null, null] }
   };
@@ -1065,10 +1228,11 @@
   let activeTab = 'library';
   let sortState = { key: 'lastPlayed', dir: 'desc' }; // Default: Last Played ↓
   let currentDetailGameId = null;
+  let activeRankingKey = null;
   let editGenres = []; // index 0 is primary genre
   let batchRunning = false;
 
-  // Picker / Wheel state
+  // Picker / Wheel / Dice state
   let pickerState = {
     pool: 'backlog',
     preset: null,
@@ -1076,6 +1240,10 @@
     excludedIds: new Set(),
     wheelAngle: 0,
     spinning: false,
+    rolling: false,
+    wheelRafId: null,
+    diceTimers: [],
+    lastMode: 'wheel',
     winnerId: null
   };
 
@@ -1111,7 +1279,14 @@
     return Number.isFinite(n) ? n : 0;
   };
 
-  const todayISO = () => new Date().toISOString().slice(0, 10);
+  // Local timezone YYYY-MM-DD (avoids UTC midnight yesterday bug)
+  const todayISO = () => {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
 
   let toastTimer = null;
   const showToast = (msg) => {
@@ -1122,11 +1297,102 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
   };
 
-  /* ---------------- LAUNCHER CLEANUP & NORMALIZATION ---------------- */
+  /* ---------------- WEB AUDIO API (SYNTHESIZED SOUNDS) ---------------- */
+  let audioCtx = null;
+
+  function ensureAudioContext() {
+    if (!state.soundEnabled) return null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function playWheelTick() {
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(920, now);
+      osc.frequency.exponentialRampToValueAtTime(280, now + 0.032);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.036);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.04);
+    } catch (_) {}
+  }
+
+  function playDiceClack(intensity = 1) {
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const baseFreq = 260 + Math.random() * 240;
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(95, now + 0.045);
+      gain.gain.setValueAtTime(0.09 * Math.max(0.3, intensity), now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.055);
+    } catch (_) {}
+  }
+
+  // Original retro victory fanfare (synthesized arpeggio + triumph chord)
+  function playVictoryFanfare() {
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime + 0.02;
+      const notes = [
+        { freq: 523.25, t: 0.00, dur: 0.11, vol: 0.12 }, // C5
+        { freq: 659.25, t: 0.11, dur: 0.11, vol: 0.12 }, // E5
+        { freq: 783.99, t: 0.22, dur: 0.11, vol: 0.13 }, // G5
+        { freq: 1046.50, t: 0.34, dur: 0.42, vol: 0.14 }, // C6
+        { freq: 783.99, t: 0.34, dur: 0.40, vol: 0.08 }, // G5 harmony
+        { freq: 659.25, t: 0.34, dur: 0.40, vol: 0.07 }  // E5 harmony
+      ];
+      notes.forEach(n => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(n.freq, now + n.t);
+        gain.gain.setValueAtTime(0.001, now + n.t);
+        gain.gain.linearRampToValueAtTime(n.vol, now + n.t + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + n.t);
+        osc.stop(now + n.t + n.dur + 0.02);
+      });
+    } catch (_) {}
+  }
+
+  function updateSoundButtonUI() {
+    const btn = document.getElementById('btnToggleSound');
+    if (!btn) return;
+    btn.textContent = state.soundEnabled ? '🔊' : '🔇';
+    btn.title = state.soundEnabled ? t('msg_sound_on') : t('msg_sound_off');
+  }
+
+  /* ---------------- LAUNCHER & RELEASE NORMALIZATION ---------------- */
   function cleanLauncherName(raw) {
     let s = String(raw ?? '').trim();
     if (!s) return 'Unknown';
-    // Automatically strip trailing "(PC)" e.g. "Steam (PC)" -> "Steam", "Own Launcher (PC)" -> "Own Launcher"
     s = s.replace(/\s*\(PC\)\s*$/i, '').trim();
     if (!s) return 'Unknown';
     const match = STANDARD_LAUNCHERS.find(l => l.toLowerCase() === s.toLowerCase());
@@ -1159,6 +1425,34 @@
     return 'Backlog';
   }
 
+  function normalizeReleaseInfo(rawDate, rawYear) {
+    let releaseDate = '';
+    let releaseYear = null;
+
+    const ds = String(rawDate ?? '').trim();
+    const m = ds.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) {
+      const y = parseInt(m[1], 10);
+      const mo = parseInt(m[2], 10);
+      const da = parseInt(m[3], 10);
+      if (y >= 1970 && y <= 2035 && mo >= 1 && mo <= 12 && da >= 1 && da <= 31) {
+        releaseDate = `${m[1]}-${m[2]}-${m[3]}`;
+        releaseYear = y;
+      }
+    }
+    if (!releaseYear) {
+      const ry = parseInt(rawYear ?? '', 10);
+      if (Number.isFinite(ry) && ry >= 1970 && ry <= 2035) {
+        releaseYear = ry;
+      } else if (/^\d{4}$/.test(ds)) {
+        const yOnly = parseInt(ds, 10);
+        if (yOnly >= 1970 && yOnly <= 2035) releaseYear = yOnly;
+      }
+    }
+
+    return { releaseDate, releaseYear };
+  }
+
   function extractHoursFromRaw(raw) {
     let hours = 0;
     let found = false;
@@ -1189,8 +1483,6 @@
       found = true;
     }
 
-    // Auto-heal localStorage entries imported with the older version where hours was set to 0
-    // while the original minutes value was still preserved via object spread (...raw).
     const rawMins = hasNumericValue(raw.minutes) ? Math.max(0, parseNum(raw.minutes)) : 0;
     if (hours === 0 && rawMins > 0) {
       hours = roundHours(rawMins / 60);
@@ -1205,7 +1497,6 @@
     const ratingVal = hasNumericValue(raw.rating) ? Math.round(parseNum(raw.rating)) : null;
     const rating = ratingVal !== null && Number.isFinite(ratingVal) && ratingVal >= 1 && ratingVal <= 10 ? ratingVal : null;
 
-    // Copies normalization
     let copies = [];
     if (Array.isArray(raw.copies) && raw.copies.length > 0) {
       copies = raw.copies.map(c => ({
@@ -1219,7 +1510,6 @@
       }];
     }
 
-    // Genres normalization (index 0 = primary genre)
     let genres = [];
     if (Array.isArray(raw.genres)) {
       genres = raw.genres.map(x => String(x).trim()).filter(Boolean);
@@ -1231,10 +1521,9 @@
       genres = [raw.primaryGenre, ...genres.filter(x => x !== raw.primaryGenre)];
     }
 
-    const ry = parseInt(raw.releaseYear ?? raw.year ?? '', 10);
-    const releaseYear = Number.isFinite(ry) && ry >= 1970 && ry <= 2035 ? ry : null;
+    const { releaseDate, releaseYear } = normalizeReleaseInfo(raw.releaseDate ?? raw.released, raw.releaseYear ?? raw.year);
 
-    return {
+    const out = {
       ...raw,
       id: raw.id || uid(),
       title: String(raw.title ?? raw.name ?? 'Untitled').trim(),
@@ -1246,9 +1535,15 @@
       notes: String(raw.notes ?? raw.note ?? ''),
       cover: String(raw.cover ?? raw.coverUrl ?? raw.image ?? '').trim(),
       genres,
+      releaseDate,
       releaseYear,
       copies
     };
+
+    // Remove legacy string genre fields so exports remain clean
+    delete out.genre;
+    delete out.primaryGenre;
+    return out;
   }
 
   function gameTotalPrice(g) {
@@ -1290,6 +1585,7 @@
           state.apiKeyUpdatedAt = parsed.apiKeyUpdatedAt || parsed.settings?.apiKeyUpdatedAt || null;
           state.theme = parsed.theme || 'midnight';
           state.lang = parsed.lang === 'de' ? 'de' : 'en';
+          state.soundEnabled = parsed.soundEnabled !== undefined ? Boolean(parsed.soundEnabled) : true;
           state.customLaunchers = Array.isArray(parsed.customLaunchers)
             ? [...new Set(parsed.customLaunchers.map(cleanLauncherName).filter(l => !STANDARD_LAUNCHERS.includes(l)))]
             : [];
@@ -1302,7 +1598,7 @@
       if (!state.rawgKey && localStorage.getItem('rawg_api_key')) {
         state.rawgKey = localStorage.getItem('rawg_api_key');
       }
-      saveState(); // Persist healed hours/minutes and auto-cleaned launchers
+      saveState();
     } catch (e) {
       console.error('Failed to load state:', e);
     }
@@ -1347,6 +1643,7 @@
       editStatus.options[3].textContent = t('status_Backlog');
     }
 
+    updateSoundButtonUI();
     renderAll();
   }
 
@@ -1373,7 +1670,7 @@
       const p = gameTotalPrice(g);
       if (f.priceMode === 'paid' && p <= 0) return false;
       if (f.priceMode === 'free' && p > 0) return false;
-      if (f.missingMeta && g.cover && g.genres.length > 0) return false;
+      if (f.missingMeta && g.cover && g.genres.length > 0 && (g.releaseDate || g.releaseYear)) return false;
       if (f.unratedOnly && g.rating !== null) return false;
       if (f.gotyOnly && getGameGotyEntries(g.id).length === 0) return false;
       if (f.search) {
@@ -1382,6 +1679,7 @@
           g.notes,
           ...g.genres,
           ...gameLaunchersUnique(g),
+          g.releaseDate || '',
           g.releaseYear ? String(g.releaseYear) : ''
         ].join(' ').toLowerCase();
         if (!hay.includes(f.search)) return false;
@@ -1421,11 +1719,12 @@
         return (ea - eb) * mul;
       }
       if (key === 'releaseYear') {
-        const ya = a.releaseYear ?? 0, yb = b.releaseYear ?? 0;
-        if (!ya && !yb) return a.title.localeCompare(b.title);
-        if (!ya) return 1;
-        if (!yb) return -1;
-        return (ya - yb) * mul;
+        const da = a.releaseDate || (a.releaseYear ? `${a.releaseYear}-00-00` : '');
+        const db = b.releaseDate || (b.releaseYear ? `${b.releaseYear}-00-00` : '');
+        if (!da && !db) return a.title.localeCompare(b.title);
+        if (!da) return 1;
+        if (!db) return -1;
+        return da === db ? a.title.localeCompare(b.title) : (da < db ? -1 : 1) * mul;
       }
       return 0;
     });
@@ -1478,7 +1777,7 @@
 
     const gamesSub = filtered.length !== state.games.length
       ? `${filtered.length} / ${state.games.length}`
-      : `${paidGames.length} Paid · ${filtered.length - paidGames.length} ${t('free_lbl')}`;
+      : `${paidGames.length} ${t('paid_lbl')} · ${filtered.length - paidGames.length} ${t('free_lbl')}`;
 
     document.getElementById('kpiGrid').innerHTML = `
       <div class="kpi">
@@ -1494,12 +1793,12 @@
       <div class="kpi">
         <div class="kpi-label">${esc(t('kpi_spent'))}</div>
         <div class="kpi-value">${totalSpent.toFixed(2)} €</div>
-        <div class="kpi-sub">${paidGames.length ? (totalSpent / paidGames.length).toFixed(2) + ' € / Paid' : '—'}</div>
+        <div class="kpi-sub">${paidGames.length ? `${(totalSpent / paidGames.length).toFixed(2)} € / ${t('paid_lbl')}` : '—'}</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">${esc(t('kpi_eur_h'))}</div>
         <div class="kpi-value">${avgEurH}</div>
-        <div class="kpi-sub">${paidHours.toFixed(0)} ${esc(t('unit_h'))} Paid</div>
+        <div class="kpi-sub">${paidHours.toFixed(0)} ${esc(t('unit_h'))} ${esc(t('paid_lbl'))}</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">${esc(t('kpi_rating'))}</div>
@@ -1548,8 +1847,8 @@
       : '';
 
     const subBits = [];
-    if (g.lastPlayed) subBits.push(`📅 ${g.lastPlayed}`);
-    if (g.releaseYear) subBits.push(`🗓️ ${g.releaseYear}`);
+    if (g.lastPlayed) subBits.push(`📅 ${esc(g.lastPlayed)}`);
+    if (g.releaseYear) subBits.push(`📀 ${esc(g.releaseYear)}`);
 
     return `
       <article class="game-card" data-open-game="${esc(g.id)}">
@@ -1609,7 +1908,18 @@
     listEl.innerHTML = sorted.map(renderGameCardHTML).join('');
   }
 
-  /* ---------------- RENDER: BACKLOG & SPIN WHEEL ---------------- */
+  /* ---------------- RENDER: BACKLOG, DICE ANIMATION & SPIN WHEEL ---------------- */
+  function cancelPickerAnimations() {
+    if (pickerState.wheelRafId !== null) {
+      cancelAnimationFrame(pickerState.wheelRafId);
+      pickerState.wheelRafId = null;
+    }
+    pickerState.spinning = false;
+    pickerState.diceTimers.forEach(id => clearTimeout(id));
+    pickerState.diceTimers = [];
+    pickerState.rolling = false;
+  }
+
   function getPickerPoolGames() {
     let base = [];
     if (pickerState.pool === 'backlog') base = state.games.filter(g => g.status === 'Backlog');
@@ -1639,11 +1949,20 @@
   }
 
   function refreshWheelCandidates() {
+    cancelPickerAnimations();
     const pool = getPickerPoolGames();
     const maxSegs = parseInt(document.getElementById('wheelSizeSelect').value, 10) || 8;
     const shuffled = [...pool].sort(() => Math.random() - 0.5);
     pickerState.candidates = shuffled.slice(0, Math.min(maxSegs, shuffled.length));
     drawWheel();
+  }
+
+  function getWheelPointerIndex() {
+    const n = pickerState.candidates.length;
+    if (!n) return -1;
+    const slice = (Math.PI * 2) / n;
+    const norm = ((-Math.PI / 2 - pickerState.wheelAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    return Math.floor(norm / slice) % n;
   }
 
   function drawWheel() {
@@ -1717,8 +2036,9 @@
     ctx.restore();
   }
 
-  function renderWinnerBox() {
+  function renderWinnerBox(revealEffect = false) {
     const box = document.getElementById('winnerBox');
+    box.classList.remove('winner-reveal');
     const g = state.games.find(x => x.id === pickerState.winnerId);
     if (!g) {
       box.innerHTML = `<div class="muted small-text">${esc(t('picker_empty_hint'))}</div>`;
@@ -1738,7 +2058,7 @@
             <span class="badge-status status-${esc(g.status)}">${esc(t('status_' + g.status))}</span>
             <span class="small-text muted">${g.hours.toFixed(1)} h · ${g.rating ? g.rating + '/10' : t('unrated_lbl')} · ${price > 0 ? price.toFixed(2) + ' €' : t('free_lbl')}</span>
           </div>
-          <div class="small-text muted">${esc(gameLaunchersUnique(g).join(', '))}</div>
+          <div class="small-text muted">${esc(gameLaunchersUnique(g).join(', '))}${g.releaseYear ? ` · 📀 ${g.releaseYear}` : ''}</div>
         </div>
       </div>
       <div class="inline-row">
@@ -1747,54 +2067,133 @@
         <button class="good small" id="btnWinnerToday">📅 ${esc(t('btn_played_today'))}</button>
       </div>
     `;
+
+    if (revealEffect) {
+      void box.offsetWidth;
+      box.classList.add('winner-reveal');
+    }
   }
 
   function spinTheWheel() {
-    if (pickerState.spinning) return;
+    ensureAudioContext();
+    cancelPickerAnimations();
+    pickerState.lastMode = 'wheel';
+
     if (!pickerState.candidates.length) refreshWheelCandidates();
     if (!pickerState.candidates.length) {
       showToast(t('msg_no_pool'));
       return;
     }
+
     pickerState.spinning = true;
     const startAngle = pickerState.wheelAngle;
     const extraSpins = (5 + Math.random() * 3) * Math.PI * 2;
     const targetAngle = startAngle + extraSpins + Math.random() * Math.PI * 2;
     const duration = 3200;
     const startTime = performance.now();
+    let lastTickIdx = getWheelPointerIndex();
 
     function frame(now) {
+      if (!pickerState.spinning) return;
       const p = Math.min(1, (now - startTime) / duration);
       const ease = 1 - Math.pow(1 - p, 4);
       pickerState.wheelAngle = startAngle + (targetAngle - startAngle) * ease;
       drawWheel();
+
+      const curIdx = getWheelPointerIndex();
+      if (curIdx !== lastTickIdx && curIdx >= 0) {
+        lastTickIdx = curIdx;
+        playWheelTick();
+      }
+
       if (p < 1) {
-        requestAnimationFrame(frame);
+        pickerState.wheelRafId = requestAnimationFrame(frame);
       } else {
         pickerState.spinning = false;
-        const n = pickerState.candidates.length;
-        const slice = (Math.PI * 2) / n;
-        let norm = ((-Math.PI / 2 - pickerState.wheelAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-        const idx = Math.floor(norm / slice) % n;
-        pickerState.winnerId = pickerState.candidates[idx].id;
-        renderWinnerBox();
+        pickerState.wheelRafId = null;
+        const idx = getWheelPointerIndex();
+        if (idx >= 0 && pickerState.candidates[idx]) {
+          pickerState.winnerId = pickerState.candidates[idx].id;
+          renderWinnerBox(true);
+          playVictoryFanfare();
+        }
       }
     }
-    requestAnimationFrame(frame);
+    pickerState.wheelRafId = requestAnimationFrame(frame);
+  }
+
+  function buildDiceFaceHTML(cls, pipIndices) {
+    let cells = '';
+    for (let i = 1; i <= 9; i++) {
+      cells += pipIndices.includes(i) ? '<span class="dice-pip"></span>' : '<span></span>';
+    }
+    return `<div class="dice-face ${cls}">${cells}</div>`;
   }
 
   function quickRollGame() {
+    ensureAudioContext();
+    cancelPickerAnimations();
+    pickerState.lastMode = 'dice';
+
     const pool = getPickerPoolGames();
     if (!pool.length) {
       showToast(t('msg_no_pool'));
       return;
     }
+
     const pick = pool[Math.floor(Math.random() * pool.length)];
-    pickerState.winnerId = pick.id;
-    renderWinnerBox();
+    pickerState.rolling = true;
+
+    const box = document.getElementById('winnerBox');
+    box.classList.remove('winner-reveal');
+    box.innerHTML = `
+      <div class="dice-stage">
+        <div class="dice-arena">
+          <div class="dice-shadow"></div>
+          <div class="dice-arc">
+            <div class="dice-cube">
+              ${buildDiceFaceHTML('f1', [5])}
+              ${buildDiceFaceHTML('f2', [1, 9])}
+              ${buildDiceFaceHTML('f3', [1, 5, 9])}
+              ${buildDiceFaceHTML('f4', [1, 3, 7, 9])}
+              ${buildDiceFaceHTML('f5', [1, 3, 5, 7, 9])}
+              ${buildDiceFaceHTML('f6', [1, 3, 4, 6, 7, 9])}
+            </div>
+          </div>
+        </div>
+        <div class="dice-ticker" id="diceTickerText">${esc(t('picker_rolling'))}</div>
+      </div>
+    `;
+
+    // Schedule decelerating clack sounds & title ticker across ~2.5s
+    const soundOffsets = [90, 210, 360, 520, 710, 930, 1140, 1380, 1650, 1930, 2180, 2360];
+    soundOffsets.forEach((ms, i) => {
+      const tid = setTimeout(() => {
+        if (!pickerState.rolling) return;
+        const intensity = 1 - (i / soundOffsets.length) * 0.55;
+        playDiceClack(intensity);
+        const tickerEl = document.getElementById('diceTickerText');
+        if (tickerEl) {
+          const sample = pool[Math.floor(Math.random() * pool.length)];
+          tickerEl.textContent = sample.title;
+        }
+      }, ms);
+      pickerState.diceTimers.push(tid);
+    });
+
+    const finishId = setTimeout(() => {
+      if (!pickerState.rolling) return;
+      pickerState.rolling = false;
+      pickerState.diceTimers = [];
+      pickerState.winnerId = pick.id;
+      renderWinnerBox(true);
+      playVictoryFanfare();
+    }, 2500);
+    pickerState.diceTimers.push(finishId);
   }
 
   function renderBacklog() {
+    updateSoundButtonUI();
     const pools = [
       ['backlog', 'pool_backlog'],
       ['unplayed', 'pool_unplayed'],
@@ -1825,7 +2224,7 @@
     } else {
       drawWheel();
     }
-    renderWinnerBox();
+    if (!pickerState.rolling) renderWinnerBox(false);
 
     const backlogGames = sortGames(state.games.filter(g => g.status === 'Backlog'));
     document.getElementById('backlogCountPill').textContent = backlogGames.length;
@@ -1906,17 +2305,22 @@
     const totalHours = games.reduce((s, g) => s + g.hours, 0);
 
     const gotyYears = Object.keys(state.goty || {})
-      .filter(y => Array.isArray(state.goty[y]) && state.goty[y].some(Boolean))
+      .filter(y => Array.isArray(state.goty[y]) && state.goty[y].some(id => id && games.some(g => g.id === id)))
       .sort((a, b) => Number(b) - Number(a));
     let latestGotyHTML = `<div class="muted small-text">${state.lang === 'de' ? 'Noch kein GOTY ausgewählt – tippen zum Starten.' : 'No GOTY picked yet — tap to start your Hall of Fame.'}</div>`;
     if (gotyYears.length) {
       const ly = gotyYears[0];
-      const topId = state.goty[ly][0];
-      const topGame = games.find(g => g.id === topId);
+      const arr = state.goty[ly] || [];
+      let topGame = null;
+      let topRank = 1;
+      for (let i = 0; i < arr.length; i++) {
+        const found = arr[i] ? games.find(g => g.id === arr[i]) : null;
+        if (found) { topGame = found; topRank = i + 1; break; }
+      }
       latestGotyHTML = `
         <div class="rank-row" style="border:1px solid rgba(245,197,66,.45);background:rgba(245,197,66,.08);">
           <span class="rank-num" style="color:var(--gold);">🏆</span>
-          <span class="rank-title">${esc(ly)}: ${esc(topGame ? topGame.title : '—')}</span>
+          <span class="rank-title">${esc(ly)} #${topRank}: ${esc(topGame ? topGame.title : '—')}</span>
           <span class="rank-sub">${gotyYears.length} ${state.lang === 'de' ? 'Jahre' : 'yrs'}</span>
         </div>`;
     }
@@ -2060,9 +2464,10 @@
       .map(([name, v]) => ({ name, eph: v.paidSpent / v.paidHours, cnt: v.count }))
       .sort((a, b) => a.eph - b.eph)[0];
 
-    const withReleaseYear = games.filter(g => g.releaseYear);
-    const oldestGame = withReleaseYear.length ? [...withReleaseYear].sort((a, b) => a.releaseYear - b.releaseYear)[0] : null;
-    const newestGame = withReleaseYear.length ? [...withReleaseYear].sort((a, b) => b.releaseYear - a.releaseYear)[0] : null;
+    const withRelease = games.filter(g => g.releaseDate || g.releaseYear);
+    const relKey = (g) => g.releaseDate || `${g.releaseYear}-01-01`;
+    const oldestGame = withRelease.length ? [...withRelease].sort((a, b) => relKey(a).localeCompare(relKey(b)))[0] : null;
+    const newestGame = withRelease.length ? [...withRelease].sort((a, b) => relKey(b).localeCompare(relKey(a)))[0] : null;
 
     document.getElementById('statsGrid').innerHTML = `
       <div class="stat-card clickable" id="statGotyCard">
@@ -2130,7 +2535,7 @@
         <div class="stat-card-head"><h3>💳 ${esc(t('stat_paid_free'))}</h3></div>
         <div class="insight-grid">
           <div class="insight-box">
-            <div class="lbl">${state.lang === 'de' ? 'Bezahlt' : 'Paid'}</div>
+            <div class="lbl">${esc(t('paid_lbl'))}</div>
             <div class="val">${paidGames.length} (${paidPct}%)</div>
             <div class="sub">${paidHours.toFixed(1)} h (${paidHrPct}%)</div>
           </div>
@@ -2173,12 +2578,12 @@
           <div class="insight-box">
             <div class="lbl">${esc(t('ins_oldest'))}</div>
             <div class="val">${oldestGame ? esc(oldestGame.title) : '—'}</div>
-            <div class="sub">${oldestGame ? oldestGame.releaseYear : ''}</div>
+            <div class="sub">${oldestGame ? esc(oldestGame.releaseDate || oldestGame.releaseYear) : ''}</div>
           </div>
           <div class="insight-box">
             <div class="lbl">${esc(t('ins_newest'))}</div>
             <div class="val">${newestGame ? esc(newestGame.title) : '—'}</div>
-            <div class="sub">${newestGame ? newestGame.releaseYear : ''}</div>
+            <div class="sub">${newestGame ? esc(newestGame.releaseDate || newestGame.releaseYear) : ''}</div>
           </div>
         </div>
         <div class="stat-card-head" style="margin-top:4px;">
@@ -2201,9 +2606,9 @@
 
     const missC = state.games.filter(g => !g.cover).length;
     const missG = state.games.filter(g => !g.genres.length).length;
-    const missY = state.games.filter(g => !g.releaseYear).length;
-    const missTotal = state.games.filter(g => !g.cover || !g.genres.length || !g.releaseYear).length;
-    document.getElementById('missingMetaSummary').textContent = t('msg_missing_summary', { c: missC, g: missG, y: missY, t: missTotal });
+    const missD = state.games.filter(g => !g.releaseDate).length;
+    const missTotal = state.games.filter(g => !g.cover || !g.genres.length || !g.releaseDate).length;
+    document.getElementById('missingMetaSummary').textContent = t('msg_missing_summary', { c: missC, g: missG, d: missD, t: missTotal });
   }
 
   function renderAll() {
@@ -2211,11 +2616,41 @@
     if (activeTab === 'backlog') renderBacklog();
     if (activeTab === 'stats') renderStats();
     if (activeTab === 'settings') renderSettings();
+
+    // Keep open ranking / GOTY modals in sync when games are modified or deleted
+    if (document.getElementById('rankingModal').classList.contains('open') && activeRankingKey) {
+      renderStats();
+      populateRankingModal(activeRankingKey);
+    }
+    if (document.getElementById('gotyModal').classList.contains('open')) {
+      renderGotyTimelineModal();
+    }
   }
 
   /* ---------------- MODALS HELPERS ---------------- */
-  function openModal(id) { document.getElementById(id).classList.add('open'); }
-  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  function syncBodyScrollLock() {
+    const anyOpen = document.querySelectorAll('.modal-backdrop.open').length > 0;
+    document.body.classList.toggle('modal-open', anyOpen);
+  }
+  function openModal(id) {
+    document.getElementById(id).classList.add('open');
+    syncBodyScrollLock();
+  }
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+    if (id === 'rankingModal') activeRankingKey = null;
+    syncBodyScrollLock();
+  }
+  function closeTopmostModal() {
+    const order = ['gotyPickModal', 'editModal', 'detailModal', 'gotyModal', 'rankingModal'];
+    for (const id of order) {
+      if (document.getElementById(id).classList.contains('open')) {
+        closeModal(id);
+        return true;
+      }
+    }
+    return false;
+  }
 
   /* ---------------- ADD / EDIT GAME MODAL ---------------- */
   function renderEditGenreChips() {
@@ -2249,20 +2684,23 @@
     let lastVal = cleanLauncherName(platform);
     sel.addEventListener('change', () => {
       if (sel.value === '__ADD_NEW__') {
-        const name = prompt(t('msg_new_launcher_prompt'));
-        if (name && name.trim()) {
-          const added = registerLauncherIfCustom(name.trim());
-          saveState();
-          document.querySelectorAll('#editCopiesList .copy-launcher').forEach(s => {
-            const cur = s === sel ? added : s.value;
-            s.innerHTML = buildLauncherSelectHTML(cur);
-            s.value = cur;
-          });
-          lastVal = added;
-          populateFilterDropdowns();
-        } else {
-          sel.value = lastVal;
-        }
+        // Defer prompt slightly so iOS Safari closes the native select wheel cleanly first
+        setTimeout(() => {
+          const name = prompt(t('msg_new_launcher_prompt'));
+          if (name && name.trim()) {
+            const added = registerLauncherIfCustom(name.trim());
+            saveState();
+            document.querySelectorAll('#editCopiesList .copy-launcher').forEach(s => {
+              const cur = s === sel ? added : s.value;
+              s.innerHTML = buildLauncherSelectHTML(cur);
+              s.value = cur;
+            });
+            lastVal = added;
+            populateFilterDropdowns();
+          } else {
+            sel.value = lastVal;
+          }
+        }, 60);
       } else {
         lastVal = sel.value;
       }
@@ -2281,7 +2719,11 @@
 
     document.getElementById('editTitle').value = game ? game.title : '';
     document.getElementById('editStatus').value = game ? game.status : 'Backlog';
-    document.getElementById('editReleaseYear').value = game && game.releaseYear ? game.releaseYear : '';
+
+    const relInp = document.getElementById('editReleaseDate');
+    relInp.value = game && game.releaseDate ? game.releaseDate : '';
+    relInp.dataset.fallbackYear = game && !game.releaseDate && game.releaseYear ? String(game.releaseYear) : '';
+
     document.getElementById('editHours').value = game ? game.hours : 0;
     document.getElementById('editRating').value = game && game.rating !== null ? game.rating : '';
     document.getElementById('editLastPlayed').value = game ? game.lastPlayed : '';
@@ -2314,13 +2756,26 @@
       return;
     }
 
+    const ratingStr = document.getElementById('editRating').value.trim();
+    let rating = null;
+    if (ratingStr !== '') {
+      const rNum = Number(ratingStr);
+      if (!Number.isFinite(rNum) || rNum < 1 || rNum > 10) {
+        showToast(t('msg_rating_range'));
+        return;
+      }
+      rating = Math.round(rNum);
+    }
+
     const copies = [...document.querySelectorAll('#editCopiesList .copy-row')].map(row => ({
       platform: registerLauncherIfCustom(row.querySelector('.copy-launcher').value),
       price: Math.max(0, parseNum(row.querySelector('.copy-price').value))
     }));
 
-    const ryRaw = parseInt(document.getElementById('editReleaseYear').value, 10);
-    const rRaw = parseInt(document.getElementById('editRating').value, 10);
+    const relInp = document.getElementById('editReleaseDate');
+    const relVal = relInp.value.trim();
+    const { releaseDate, releaseYear } = normalizeReleaseInfo(relVal, relVal ? null : relInp.dataset.fallbackYear);
+
     const hours = roundHours(parseNum(document.getElementById('editHours').value));
 
     const existing = id ? state.games.find(g => g.id === id) : null;
@@ -2329,10 +2784,11 @@
       id: id || uid(),
       title,
       status: document.getElementById('editStatus').value,
-      releaseYear: Number.isFinite(ryRaw) ? ryRaw : null,
+      releaseDate,
+      releaseYear,
       hours,
       minutes: Math.round(hours * 60),
-      rating: Number.isFinite(rRaw) && rRaw >= 1 && rRaw <= 10 ? rRaw : null,
+      rating,
       lastPlayed: document.getElementById('editLastPlayed').value || '',
       cover: document.getElementById('editCover').value.trim(),
       genres: [...editGenres],
@@ -2362,13 +2818,17 @@
     const res = await fetch(url);
     if (!res.ok) throw new Error(`RAWG HTTP ${res.status}`);
     const data = await res.json();
-    return (data.results || []).map(item => ({
-      source: 'RAWG',
-      title: item.name || '',
-      cover: item.background_image || '',
-      genres: (item.genres || []).map(g => g.name).filter(Boolean),
-      releaseYear: item.released ? parseInt(item.released.slice(0, 4), 10) || null : null
-    }));
+    return (data.results || []).map(item => {
+      const rel = normalizeReleaseInfo(item.released, null);
+      return {
+        source: 'RAWG',
+        title: item.name || '',
+        cover: item.background_image || '',
+        genres: (item.genres || []).map(g => g.name).filter(Boolean),
+        releaseDate: rel.releaseDate,
+        releaseYear: rel.releaseYear
+      };
+    });
   }
 
   async function searchCheapShark(query) {
@@ -2383,11 +2843,13 @@
         ? `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${item.steamAppID}/header.jpg`
         : (item.thumb || ''),
       genres: [],
+      releaseDate: '',
       releaseYear: null
     }));
   }
 
-  async function searchWikidata(query) {
+  async function searchWikidata(query, opts = {}) {
+    const gamesOnly = Boolean(opts.gamesOnly);
     const sUrl = `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(query)}&language=en&format=json&limit=8&origin=*`;
     const sRes = await fetch(sUrl);
     if (!sRes.ok) throw new Error(`Wikidata HTTP ${sRes.status}`);
@@ -2412,12 +2874,29 @@
       const gIds = (claims.P136 || []).map(c => c.mainsnak?.datavalue?.value?.id).filter(Boolean);
       gIds.forEach(gid => genreQids.add(gid));
 
-      let releaseYear = null;
-      const years = (claims.P577 || [])
-        .map(c => c.mainsnak?.datavalue?.value?.time || '')
-        .map(tm => { const m = tm.match(/\+(\d{4})/); return m ? parseInt(m[1], 10) : null; })
-        .filter(y => y && y >= 1970 && y <= 2035);
-      if (years.length) releaseYear = Math.min(...years);
+      // Extract earliest full release date (P577), fallback to earliest year
+      const fullDates = [];
+      const years = [];
+      (claims.P577 || []).forEach(c => {
+        const tm = c.mainsnak?.datavalue?.value?.time || '';
+        const mFull = tm.match(/\+(\d{4})-(\d{2})-(\d{2})/);
+        if (mFull) {
+          const y = parseInt(mFull[1], 10);
+          const mo = parseInt(mFull[2], 10);
+          const da = parseInt(mFull[3], 10);
+          if (y >= 1970 && y <= 2035) {
+            years.push(y);
+            if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) {
+              fullDates.push(`${mFull[1]}-${mFull[2]}-${mFull[3]}`);
+            }
+          }
+        }
+      });
+      fullDates.sort();
+      const releaseDate = fullDates.length ? fullDates[0] : '';
+      const releaseYear = releaseDate
+        ? parseInt(releaseDate.slice(0, 4), 10)
+        : (years.length ? Math.min(...years) : null);
 
       let cover = '';
       const imgFile = claims.P18?.[0]?.mainsnak?.datavalue?.value;
@@ -2430,9 +2909,16 @@
         isGame,
         cover,
         genreIds: gIds,
+        releaseDate,
         releaseYear
       };
     }).filter(Boolean);
+
+    const filtered = gamesOnly
+      ? parsedItems.filter(x => x.isGame)
+      : (parsedItems.some(x => x.isGame) ? parsedItems.filter(x => x.isGame) : parsedItems);
+
+    if (!filtered.length) return [];
 
     const genreLabels = {};
     if (genreQids.size > 0) {
@@ -2445,13 +2931,13 @@
       }
     }
 
-    const filtered = parsedItems.some(x => x.isGame) ? parsedItems.filter(x => x.isGame) : parsedItems;
     return filtered.map(x => ({
       source: 'Wikidata',
       title: x.title,
       desc: x.desc,
       cover: x.cover,
       genres: x.genreIds.map(gid => genreLabels[gid]).filter(Boolean),
+      releaseDate: x.releaseDate,
       releaseYear: x.releaseYear
     }));
   }
@@ -2485,7 +2971,7 @@
         <div class="search-item" data-pick-result="${i}">
           ${r.cover ? `<img src="${esc(r.cover)}" alt="" onerror="this.style.display='none'" />` : `<div style="width:48px;height:34px;border-radius:4px;background:var(--panel-2);display:flex;align-items:center;justify-content:center;">🎮</div>`}
           <div style="flex:1;min-width:0;">
-            <div style="font-weight:700;font-size:.86rem;">${esc(r.title)} ${r.releaseYear ? `<span class="muted">(${r.releaseYear})</span>` : ''}</div>
+            <div style="font-weight:700;font-size:.86rem;">${esc(r.title)} ${r.releaseDate || r.releaseYear ? `<span class="muted">(${esc(r.releaseDate || r.releaseYear)})</span>` : ''}</div>
             <div class="small-text muted">${esc(r.genres.length ? r.genres.join(', ') : (r.desc || r.source))}</div>
           </div>
         </div>
@@ -2498,7 +2984,13 @@
   function applySearchResultSmart(r) {
     if (r.title) document.getElementById('editTitle').value = r.title;
     if (r.cover) document.getElementById('editCover').value = r.cover;
-    if (r.releaseYear) document.getElementById('editReleaseYear').value = r.releaseYear;
+    const relInp = document.getElementById('editReleaseDate');
+    if (r.releaseDate) {
+      relInp.value = r.releaseDate;
+      relInp.dataset.fallbackYear = '';
+    } else if (r.releaseYear && !relInp.value) {
+      relInp.dataset.fallbackYear = String(r.releaseYear);
+    }
     if (r.genres && r.genres.length) {
       for (const gn of r.genres) {
         if (!editGenres.includes(gn)) editGenres.push(gn);
@@ -2510,11 +3002,12 @@
   }
 
   /* ---------------- GAME DETAIL MODAL ---------------- */
-  function openDetailModal(gameId) {
+  function openDetailModal(gameId, draftNotes = null) {
     const g = state.games.find(x => x.id === gameId);
     if (!g) return;
     currentDetailGameId = gameId;
 
+    const notesValue = draftNotes !== null ? draftNotes : g.notes;
     const price = gameTotalPrice(g);
     const eph = gameEurPerHour(g);
     const gotyList = getGameGotyEntries(g.id);
@@ -2522,7 +3015,7 @@
       ? g.lastPlayed.slice(0, 4)
       : String(new Date().getFullYear());
 
-    document.getElementById('detailModalTitle').textContent = g.title + (g.releaseYear ? ` (${g.releaseYear})` : '');
+    document.getElementById('detailModalTitle').textContent = g.title;
 
     const coverHTML = g.cover
       ? `<img class="detail-cover" src="${esc(g.cover)}" alt="" onerror="this.outerHTML='<div class=\\'detail-cover\\'>🎮</div>'" />`
@@ -2535,14 +3028,18 @@
     const gotyBadgesHTML = gotyList.map(x => `
       <span class="goty-tag">
         🏆 ${esc(x.year)} #${x.rank}
-        <button type="button" class="ghost" style="border:none;padding:0 3px;color:var(--gold);font-size:.8rem;" data-rm-goty-year="${esc(x.year)}" data-rm-goty-rank="${x.rank}">×</button>
+        <button type="button" class="goty-rm-btn" data-rm-goty-year="${esc(x.year)}" data-rm-goty-rank="${x.rank}" aria-label="Remove GOTY">×</button>
       </span>
     `).join(' ');
+
+    const yearOnlyBadge = !g.releaseDate && g.releaseYear
+      ? `<span class="pill">📀 ${esc(g.releaseYear)}</span>`
+      : '';
 
     document.getElementById('detailModalBody').innerHTML = `
       <div class="detail-hero">
         ${coverHTML}
-        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;">
+        <div class="detail-hero-info">
           <div class="inline-row" style="gap:6px;">
             <span class="badge-status status-${esc(g.status)}">${esc(t('status_' + g.status))}</span>
             ${g.genres.map((gn, i) => `<span class="badge-genre ${i===0?'primary-genre':''}">${i===0?'★ ':''}${esc(gn)}</span>`).join('')}
@@ -2557,6 +3054,7 @@
         </div>
       </div>
 
+      <!-- Last Played Quick Bar -->
       <div class="panel" style="padding:10px 12px;background:var(--panel-2);">
         <div class="inline-row" style="justify-content:space-between;">
           <label for="detailLastPlayed" class="small-text muted" style="font-weight:700;">📅 ${esc(t('lbl_last_played'))}</label>
@@ -2567,11 +3065,23 @@
         </div>
       </div>
 
+      <!-- Release Date Quick Bar -->
+      <div class="panel" style="padding:10px 12px;background:var(--panel-2);">
+        <div class="inline-row" style="justify-content:space-between;">
+          <label for="detailReleaseDate" class="small-text muted" style="font-weight:700;">📀 ${esc(t('lbl_release_date'))}</label>
+          <div class="inline-row">
+            ${yearOnlyBadge}
+            <input type="date" id="detailReleaseDate" class="small" value="${esc(g.releaseDate || '')}" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Personal GOTY Quick Row -->
       <div class="panel" style="padding:10px 12px;background:var(--panel-2);display:flex;flex-direction:column;gap:8px;">
         <div class="inline-row" style="justify-content:space-between;">
           <span class="small-text muted" style="font-weight:700;">🏆 ${esc(t('goty_detail_lbl'))}</span>
           <div class="inline-row">
-            <input type="number" id="detailGotyYear" class="small" min="1980" max="2035" value="${esc(defaultGotyYear)}" style="width:82px;" />
+            <input type="number" id="detailGotyYear" class="small" min="1980" max="2035" value="${esc(defaultGotyYear)}" style="width:86px;" />
             <select id="detailGotyRank" class="small">
               <option value="1">#1 GOTY</option>
               <option value="2">#2</option>
@@ -2587,7 +3097,7 @@
 
       <div class="field-row">
         <label for="detailNotes">${esc(t('lbl_notes'))}</label>
-        <textarea id="detailNotes" rows="4" placeholder="...">${esc(g.notes)}</textarea>
+        <textarea id="detailNotes" rows="4" placeholder="${esc(t('ph_notes'))}">${esc(notesValue)}</textarea>
       </div>
     `;
 
@@ -2606,23 +3116,34 @@
       renderAll();
       showToast(`${t('lbl_last_played')}: ${td}`);
     });
+    document.getElementById('detailReleaseDate').addEventListener('change', (e) => {
+      const rel = normalizeReleaseInfo(e.target.value, null);
+      g.releaseDate = rel.releaseDate;
+      g.releaseYear = rel.releaseYear;
+      g.updatedAt = Date.now();
+      saveState();
+      renderAll();
+      showToast(rel.releaseDate ? `📀 ${rel.releaseDate}` : t('msg_saved'));
+    });
     document.getElementById('btnDetailSetGoty').addEventListener('click', () => {
+      const draft = document.getElementById('detailNotes').value;
       const yr = String(parseInt(document.getElementById('detailGotyYear').value, 10) || '');
       const rk = parseInt(document.getElementById('detailGotyRank').value, 10);
       if (!yr || yr.length !== 4) return;
       if (setGotySlot(yr, rk - 1, g.id)) {
-        openDetailModal(g.id);
+        openDetailModal(g.id, draft);
       }
     });
     document.querySelectorAll('[data-rm-goty-year]').forEach(btn => {
       btn.addEventListener('click', () => {
+        const draft = document.getElementById('detailNotes').value;
         const yr = btn.getAttribute('data-rm-goty-year');
         const rk = parseInt(btn.getAttribute('data-rm-goty-rank'), 10);
         if (state.goty[yr]) {
           state.goty[yr][rk - 1] = null;
           saveState();
           renderAll();
-          openDetailModal(g.id);
+          openDetailModal(g.id, draft);
         }
       });
     });
@@ -2690,7 +3211,7 @@
         <div class="goty-year-block">
           <div class="goty-year-head">
             <h3>🏆 ${esc(yr)}</h3>
-            <button class="small ghost" data-goty-del-year="${esc(yr)}" title="Remove year">🗑️</button>
+            <button class="small ghost" data-goty-del-year="${esc(yr)}" title="${esc(t('btn_remove'))}">🗑️</button>
           </div>
           ${slotsHTML}
         </div>`;
@@ -2722,9 +3243,9 @@
   }
 
   /* ---------------- RANKING FULL-LIST MODAL ---------------- */
-  function openRankingModal(key) {
+  function populateRankingModal(key) {
     const data = statsRankingsCache[key];
-    if (!data) return;
+    if (!data) return false;
     document.getElementById('rankingModalTitle').textContent = `${data.title} (${data.items.length})`;
     document.getElementById('rankingModalList').innerHTML = data.items.map((it, i) => `
       <div class="rank-row clickable-row" data-open-game="${esc(it.id)}">
@@ -2734,6 +3255,12 @@
         <span class="rank-metric">${esc(it.metric)}</span>
       </div>
     `).join('') || `<div class="muted small-text">—</div>`;
+    return true;
+  }
+
+  function openRankingModal(key) {
+    if (!populateRankingModal(key)) return;
+    activeRankingKey = key;
     openModal('rankingModal');
   }
 
@@ -2742,7 +3269,7 @@
 
   async function runBatchMetadataFetch() {
     if (batchRunning) return;
-    const targets = state.games.filter(g => !g.cover || !g.genres.length || !g.releaseYear);
+    const targets = state.games.filter(g => !g.cover || !g.genres.length || !g.releaseDate);
     if (!targets.length) {
       showToast(state.lang === 'de' ? 'Alle Spiele sind bereits vollständig!' : 'All games already have metadata!');
       return;
@@ -2770,14 +3297,21 @@
 
       let changed = false;
 
-      if (state.rawgKey && (!g.cover || !g.genres.length || !g.releaseYear)) {
+      if (state.rawgKey && (!g.cover || !g.genres.length || !g.releaseDate)) {
         try {
           const hits = await searchRAWG(g.title);
           if (hits.length) {
             const best = hits.find(h => h.title.toLowerCase() === g.title.toLowerCase()) || hits[0];
             if (!g.cover && best.cover) { g.cover = best.cover; changed = true; }
             if (!g.genres.length && best.genres.length) { g.genres = best.genres; changed = true; }
-            if (!g.releaseYear && best.releaseYear) { g.releaseYear = best.releaseYear; changed = true; }
+            if (!g.releaseDate && best.releaseDate) {
+              g.releaseDate = best.releaseDate;
+              g.releaseYear = best.releaseYear;
+              changed = true;
+            } else if (!g.releaseYear && best.releaseYear) {
+              g.releaseYear = best.releaseYear;
+              changed = true;
+            }
           }
           await sleep(220);
         } catch (_) {}
@@ -2794,13 +3328,21 @@
         } catch (_) {}
       }
 
-      if (batchRunning && (!g.genres.length || !g.releaseYear || !g.cover)) {
+      if (batchRunning && (!g.genres.length || !g.releaseDate || !g.cover)) {
         try {
-          const hits = await searchWikidata(g.title);
+          // Strict gamesOnly in batch mode to avoid false matches (books/movies) on typos
+          const hits = await searchWikidata(g.title, { gamesOnly: true });
           if (hits.length) {
             const best = hits.find(h => h.title.toLowerCase() === g.title.toLowerCase()) || hits[0];
             if (!g.genres.length && best.genres.length) { g.genres = best.genres; changed = true; }
-            if (!g.releaseYear && best.releaseYear) { g.releaseYear = best.releaseYear; changed = true; }
+            if (!g.releaseDate && best.releaseDate) {
+              g.releaseDate = best.releaseDate;
+              g.releaseYear = best.releaseYear;
+              changed = true;
+            } else if (!g.releaseYear && best.releaseYear) {
+              g.releaseYear = best.releaseYear;
+              changed = true;
+            }
             if (!g.cover && best.cover) { g.cover = best.cover; changed = true; }
           }
           await sleep(260);
@@ -2842,8 +3384,10 @@
     const a = document.createElement('a');
     a.href = url;
     a.download = `gametracker_backup_${todayISO()}.json`;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   function mergeJSONFile(file) {
@@ -2853,7 +3397,7 @@
         const parsed = JSON.parse(reader.result);
         const incomingGames = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.games) ? parsed.games : []);
         if (!incomingGames.length && !parsed.goty) {
-          showToast('Invalid JSON format');
+          showToast(t('msg_invalid_json'));
           return;
         }
 
@@ -2861,7 +3405,6 @@
           parsed.customLaunchers.forEach(registerLauncherIfCustom);
         }
 
-        // Support both rawgKey and nested settings.apiKey from older NAS backups
         const incomingKey = parsed.rawgKey || parsed.apiKey || parsed.settings?.apiKey || '';
         if (incomingKey && !state.rawgKey) {
           state.rawgKey = incomingKey;
@@ -2871,6 +3414,7 @@
         let added = 0, updated = 0;
         const byId = new Map(state.games.map(g => [g.id, g]));
         const byTitle = new Map(state.games.map(g => [g.title.toLowerCase(), g]));
+        const idMap = new Map(); // Maps incoming game IDs -> final local game IDs for GOTY sync
 
         for (const raw of incomingGames) {
           if (!raw || raw.deletedAt) continue;
@@ -2878,35 +3422,43 @@
           const norm = normalizeGame(raw);
           const match = byId.get(norm.id) || byTitle.get(norm.title.toLowerCase());
           if (match) {
+            idMap.set(norm.id, match.id);
             const idx = state.games.findIndex(x => x.id === match.id);
             const incomingIsNewer = (norm.updatedAt || 0) > (match.updatedAt || 0);
+            const primary = incomingIsNewer ? norm : match;
+            const fallback = incomingIsNewer ? match : norm;
 
-            let mergedHours = match.hours;
+            let mergedHours = primary.hours;
             if (match.hours === 0 && norm.hours > 0) {
               mergedHours = norm.hours;
-            } else if (incomingIsNewer && playtimeInfo.found) {
-              mergedHours = norm.hours;
-            } else if (!hasNumericValue(match.hours) && norm.hours > 0) {
-              mergedHours = norm.hours;
+            } else if (incomingIsNewer && !playtimeInfo.found) {
+              mergedHours = match.hours;
             }
 
+            const rel = normalizeReleaseInfo(
+              primary.releaseDate || fallback.releaseDate,
+              primary.releaseYear || fallback.releaseYear
+            );
+
             state.games[idx] = normalizeGame({
-              ...match,
-              ...norm,
+              ...fallback,
+              ...primary,
               id: match.id,
               hours: mergedHours,
               minutes: Math.round(mergedHours * 60),
-              cover: norm.cover || match.cover,
-              genres: norm.genres.length ? norm.genres : match.genres,
-              releaseYear: norm.releaseYear || match.releaseYear,
-              notes: norm.notes.trim() ? norm.notes : match.notes,
-              rating: norm.rating !== null ? norm.rating : match.rating,
-              lastPlayed: norm.lastPlayed || match.lastPlayed,
-              copies: norm.copies.length ? norm.copies : match.copies,
+              cover: primary.cover || fallback.cover,
+              genres: primary.genres.length ? primary.genres : fallback.genres,
+              releaseDate: rel.releaseDate,
+              releaseYear: rel.releaseYear,
+              notes: primary.notes.trim() ? primary.notes : fallback.notes,
+              rating: primary.rating !== null ? primary.rating : fallback.rating,
+              lastPlayed: primary.lastPlayed || fallback.lastPlayed,
+              copies: primary.copies.length ? primary.copies : fallback.copies,
               updatedAt: Math.max(match.updatedAt || 0, norm.updatedAt || 0)
             });
             updated++;
           } else {
+            idMap.set(norm.id, norm.id);
             state.games.push(norm);
             byId.set(norm.id, norm);
             byTitle.set(norm.title.toLowerCase(), norm);
@@ -2919,7 +3471,11 @@
             if (!Array.isArray(arr)) continue;
             ensureGotyYear(yr);
             arr.slice(0, 5).forEach((gid, idx) => {
-              if (gid && !state.goty[yr][idx]) state.goty[yr][idx] = gid;
+              if (!gid) return;
+              const mappedId = idMap.get(gid) || gid;
+              if (!state.goty[yr][idx] && state.games.some(g => g.id === mappedId)) {
+                state.goty[yr][idx] = mappedId;
+              }
             });
           }
         }
@@ -2939,6 +3495,7 @@
     const answer = prompt(t('msg_confirm_reset_2'));
     if (answer !== 'RESET') return;
 
+    cancelPickerAnimations();
     state.games = [];
     state.customLaunchers = [];
     state.goty = {};
@@ -2982,8 +3539,13 @@
     });
     document.querySelectorAll('.modal-backdrop').forEach(bd => {
       bd.addEventListener('click', (e) => {
-        if (e.target === bd) bd.classList.remove('open');
+        if (e.target === bd) closeModal(bd.id);
       });
+    });
+
+    // Escape key closes topmost open modal
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeTopmostModal();
     });
 
     const fSearch = document.getElementById('filterSearch');
@@ -3072,6 +3634,11 @@
       if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btnAddGenreChip').click(); }
     });
 
+    // Enter in Title field triggers API search
+    document.getElementById('editTitle').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); runEditorSearch(); }
+    });
+
     document.getElementById('btnAddCopyRow').addEventListener('click', () => addCopyRow('Steam', 0));
     document.getElementById('btnApiSearch').addEventListener('click', runEditorSearch);
     document.getElementById('apiSearchResults').addEventListener('click', (e) => {
@@ -3096,8 +3663,10 @@
     document.getElementById('btnDetailEdit').addEventListener('click', () => {
       const g = state.games.find(x => x.id === currentDetailGameId);
       if (!g) return;
+      const draftNote = document.getElementById('detailNotes')?.value;
       closeModal('detailModal');
       openEditModal(g);
+      if (draftNote !== undefined) document.getElementById('editNotes').value = draftNote;
     });
 
     document.getElementById('btnDetailDelete').addEventListener('click', () => {
@@ -3115,6 +3684,15 @@
       showToast(t('msg_deleted'));
     });
 
+    // Sound toggle inside Picker header
+    document.getElementById('btnToggleSound').addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      updateSoundButtonUI();
+      showToast(state.soundEnabled ? t('msg_sound_on') : t('msg_sound_off'));
+    });
+
     document.getElementById('pickerToggleHead').addEventListener('click', () => {
       const body = document.getElementById('pickerBody');
       const collapsed = body.classList.toggle('collapsed');
@@ -3124,6 +3702,7 @@
     document.getElementById('pickerPoolChips').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-pool]');
       if (!btn) return;
+      cancelPickerAnimations();
       pickerState.pool = btn.getAttribute('data-pool');
       pickerState.excludedIds.clear();
       pickerState.candidates = [];
@@ -3133,6 +3712,7 @@
     document.getElementById('pickerPresetChips').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-preset]');
       if (!btn) return;
+      cancelPickerAnimations();
       const p = btn.getAttribute('data-preset');
       pickerState.preset = pickerState.preset === p ? null : p;
       pickerState.excludedIds.clear();
@@ -3164,11 +3744,17 @@
         pickerState.excludedIds.add(pickerState.winnerId);
         pickerState.candidates = pickerState.candidates.filter(c => c.id !== pickerState.winnerId);
         pickerState.winnerId = null;
-        if (!pickerState.candidates.length) refreshWheelCandidates();
-        else drawWheel();
         document.getElementById('pickerPoolCount').textContent = getPickerPoolGames().length;
-        if (pickerState.candidates.length) spinTheWheel();
-        else renderWinnerBox();
+
+        if (pickerState.lastMode === 'dice') {
+          if (getPickerPoolGames().length) quickRollGame();
+          else renderWinnerBox(false);
+        } else {
+          if (!pickerState.candidates.length) refreshWheelCandidates();
+          else drawWheel();
+          if (pickerState.candidates.length) spinTheWheel();
+          else renderWinnerBox(false);
+        }
       }
     });
 
@@ -3200,7 +3786,7 @@
       const delYearBtn = e.target.closest('[data-goty-del-year]');
       if (delYearBtn) {
         const yr = delYearBtn.getAttribute('data-goty-del-year');
-        if (confirm(`Remove year ${yr}?`)) {
+        if (confirm(t('msg_confirm_del_year', { y: yr }))) {
           delete state.goty[yr];
           saveState();
           renderGotyTimelineModal();
