@@ -336,7 +336,7 @@
     }
     .rank-row.clickable-row { cursor: pointer; }
     .rank-row.clickable-row:hover { outline: 1px solid var(--accent); }
-    .rank-num { width: 24px; font-weight: 800; color: var(--muted); text-align: center; flex-shrink: 0; }
+    .rank-num { width: 28px; font-weight: 800; color: var(--muted); text-align: center; flex-shrink: 0; }
     .rank-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
     .rank-metric { font-weight: 700; white-space: nowrap; color: var(--accent); font-size: .82rem; }
     .rank-sub { font-size: .74rem; color: var(--muted); white-space: nowrap; }
@@ -378,7 +378,7 @@
     .progress-bar { height: 8px; background: var(--panel-2); border-radius: 999px; overflow: hidden; }
     .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width .2s ease; }
 
-    /* Modals */
+    /* Modals (explicit stacking order so opening details from rankings/GOTY works on top) */
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 100;
       background: rgba(0, 0, 0, .72);
@@ -388,6 +388,11 @@
       padding: calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));
     }
     .modal-backdrop.open { display: flex; }
+    #rankingModal, #gotyModal { z-index: 100; }
+    #detailModal { z-index: 110; }
+    #editModal { z-index: 120; }
+    #gotyPickModal { z-index: 130; }
+
     .modal {
       background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
       width: 100%; max-width: 680px; max-height: 88dvh;
@@ -690,7 +695,7 @@
             <button class="primary" id="btnImportJson">⬆️ <span data-i18n="btn_merge_json">Import / Merge JSON</span></button>
             <input type="file" id="importJsonFile" accept=".json,application/json" style="display:none;" />
           </div>
-          <span class="small-text muted" data-i18n="set_sync_hint">Includes games, custom launchers, and Personal GOTY rankings. Automatically cleans "(PC)" launcher suffixes on import.</span>
+          <span class="small-text muted" data-i18n="set_sync_hint">Includes games, custom launchers, and Personal GOTY rankings. Supports both hours and minutes playtimes and cleans "(PC)" launcher suffixes automatically.</span>
         </div>
 
         <!-- Data Maintenance -->
@@ -945,7 +950,7 @@
       set_appearance_title: 'Appearance & Language', set_theme: 'Color Theme', set_language: 'Language / Sprache',
       set_sync_title: 'API & NAS Sync', set_rawg_key: 'RAWG API Key',
       set_export_no_key: 'Exclude RAWG API Key from export',
-      set_sync_hint: 'Includes games, custom launchers, and Personal GOTY rankings. Automatically cleans "(PC)" launcher suffixes on import.',
+      set_sync_hint: 'Includes games, custom launchers, and Personal GOTY rankings. Supports both hours and minutes playtimes and cleans "(PC)" launcher suffixes automatically.',
       set_maint_title: 'Data Maintenance',
       set_batch_desc: 'Automatically fills missing Covers, Genres, and Release Years using RAWG (primary) with Steam/CheapShark and Wikidata as fallbacks. Existing values are never overwritten.',
       set_danger_title: 'Danger Zone',
@@ -1014,7 +1019,7 @@
       set_appearance_title: 'Darstellung & Sprache', set_theme: 'Farbschema', set_language: 'Sprache / Language',
       set_sync_title: 'API & NAS Sync', set_rawg_key: 'RAWG API-Key',
       set_export_no_key: 'RAWG API-Key beim Export auslassen',
-      set_sync_hint: 'Enthält Spiele, eigene Launcher und Personal GOTY. Bereinigt beim Import automatisch „(PC)“-Endungen.',
+      set_sync_hint: 'Enthält Spiele, eigene Launcher und Personal GOTY. Unterstützt Spielzeiten in Stunden & Minuten und bereinigt automatisch „(PC)“-Endungen.',
       set_maint_title: 'Datenpflege',
       set_batch_desc: 'Lädt automatisch fehlende Cover, Genres und Release-Jahre über RAWG (Hauptquelle) mit Steam/CheapShark und Wikidata als Fallback nach. Vorhandene Daten bleiben unberührt.',
       set_danger_title: 'Gefahrenzone',
@@ -1050,6 +1055,7 @@
   let state = {
     games: [],
     rawgKey: '',
+    apiKeyUpdatedAt: null,
     theme: 'midnight',
     lang: 'en',
     customLaunchers: [],
@@ -1085,11 +1091,26 @@
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const uid = () => 'g_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  const hasNumericValue = (v) => v !== undefined && v !== null && String(v).trim() !== '';
+  const roundHours = (h) => Math.round(Math.max(0, h) * 100) / 100;
+
   const parseNum = (v) => {
     if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
-    const n = parseFloat(String(v ?? '').replace(',', '.').trim());
+    let s = String(v ?? '').trim();
+    if (!s) return 0;
+    if (s.includes(',') && s.includes('.')) {
+      if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+        s = s.replace(/\./g, '').replace(',', '.');
+      } else {
+        s = s.replace(/,/g, '');
+      }
+    } else {
+      s = s.replace(',', '.');
+    }
+    const n = parseFloat(s);
     return Number.isFinite(n) ? n : 0;
   };
+
   const todayISO = () => new Date().toISOString().slice(0, 10);
 
   let toastTimer = null;
@@ -1098,7 +1119,7 @@
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
   };
 
   /* ---------------- LAUNCHER CLEANUP & NORMALIZATION ---------------- */
@@ -1108,7 +1129,6 @@
     // Automatically strip trailing "(PC)" e.g. "Steam (PC)" -> "Steam", "Own Launcher (PC)" -> "Own Launcher"
     s = s.replace(/\s*\(PC\)\s*$/i, '').trim();
     if (!s) return 'Unknown';
-    // Canonical casing for standard launchers
     const match = STANDARD_LAUNCHERS.find(l => l.toLowerCase() === s.toLowerCase());
     return match || s;
   }
@@ -1139,10 +1159,51 @@
     return 'Backlog';
   }
 
+  function extractHoursFromRaw(raw) {
+    let hours = 0;
+    let found = false;
+
+    if (hasNumericValue(raw.hours)) {
+      hours = roundHours(parseNum(raw.hours));
+      found = true;
+    } else if (hasNumericValue(raw.hoursPlayed)) {
+      hours = roundHours(parseNum(raw.hoursPlayed));
+      found = true;
+    } else if (hasNumericValue(raw.playtimeHours)) {
+      hours = roundHours(parseNum(raw.playtimeHours));
+      found = true;
+    } else if (hasNumericValue(raw.playtime_hours)) {
+      hours = roundHours(parseNum(raw.playtime_hours));
+      found = true;
+    } else if (hasNumericValue(raw.minutes)) {
+      hours = roundHours(parseNum(raw.minutes) / 60);
+      found = true;
+    } else if (hasNumericValue(raw.playtimeMinutes)) {
+      hours = roundHours(parseNum(raw.playtimeMinutes) / 60);
+      found = true;
+    } else if (hasNumericValue(raw.playtime_minutes)) {
+      hours = roundHours(parseNum(raw.playtime_minutes) / 60);
+      found = true;
+    } else if (hasNumericValue(raw.playtime)) {
+      hours = roundHours(parseNum(raw.playtime));
+      found = true;
+    }
+
+    // Auto-heal localStorage entries imported with the older version where hours was set to 0
+    // while the original minutes value was still preserved via object spread (...raw).
+    const rawMins = hasNumericValue(raw.minutes) ? Math.max(0, parseNum(raw.minutes)) : 0;
+    if (hours === 0 && rawMins > 0) {
+      hours = roundHours(rawMins / 60);
+      found = true;
+    }
+
+    return { hours, minutes: Math.round(hours * 60), found };
+  }
+
   function normalizeGame(raw) {
-    const hours = Math.max(0, parseNum(raw.hours ?? raw.playtime ?? 0));
-    const ratingVal = raw.rating !== undefined && raw.rating !== null && raw.rating !== '' ? Math.round(parseNum(raw.rating)) : null;
-    const rating = ratingVal && ratingVal >= 1 && ratingVal <= 10 ? ratingVal : null;
+    const { hours, minutes } = extractHoursFromRaw(raw);
+    const ratingVal = hasNumericValue(raw.rating) ? Math.round(parseNum(raw.rating)) : null;
+    const rating = ratingVal !== null && Number.isFinite(ratingVal) && ratingVal >= 1 && ratingVal <= 10 ? ratingVal : null;
 
     // Copies normalization
     let copies = [];
@@ -1179,6 +1240,7 @@
       title: String(raw.title ?? raw.name ?? 'Untitled').trim(),
       status: normalizeStatus(raw.status),
       hours,
+      minutes,
       rating,
       lastPlayed: typeof raw.lastPlayed === 'string' ? raw.lastPlayed.slice(0, 10) : '',
       notes: String(raw.notes ?? raw.note ?? ''),
@@ -1222,21 +1284,25 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          state.games = parsed.map(normalizeGame);
+          state.games = parsed.filter(g => !g?.deletedAt).map(normalizeGame);
         } else if (parsed && typeof parsed === 'object') {
-          state.rawgKey = parsed.rawgKey || parsed.apiKey || '';
+          state.rawgKey = parsed.rawgKey || parsed.apiKey || parsed.settings?.apiKey || '';
+          state.apiKeyUpdatedAt = parsed.apiKeyUpdatedAt || parsed.settings?.apiKeyUpdatedAt || null;
           state.theme = parsed.theme || 'midnight';
           state.lang = parsed.lang === 'de' ? 'de' : 'en';
           state.customLaunchers = Array.isArray(parsed.customLaunchers)
             ? [...new Set(parsed.customLaunchers.map(cleanLauncherName).filter(l => !STANDARD_LAUNCHERS.includes(l)))]
             : [];
           state.goty = (parsed.goty && typeof parsed.goty === 'object') ? parsed.goty : {};
-          state.games = Array.isArray(parsed.games) ? parsed.games.map(normalizeGame) : [];
+          state.games = Array.isArray(parsed.games)
+            ? parsed.games.filter(g => !g?.deletedAt).map(normalizeGame)
+            : [];
         }
       }
-      // Also check legacy standalone theme/key if present
-      if (!state.rawgKey && localStorage.getItem('rawg_api_key')) state.rawgKey = localStorage.getItem('rawg_api_key');
-      saveState(); // Persist auto-cleaned launchers right away
+      if (!state.rawgKey && localStorage.getItem('rawg_api_key')) {
+        state.rawgKey = localStorage.getItem('rawg_api_key');
+      }
+      saveState(); // Persist healed hours/minutes and auto-cleaned launchers
     } catch (e) {
       console.error('Failed to load state:', e);
     }
@@ -1273,7 +1339,6 @@
       el.setAttribute('placeholder', t(el.getAttribute('data-i18n-ph')));
     });
 
-    // Update edit status dropdown labels
     const editStatus = document.getElementById('editStatus');
     if (editStatus) {
       editStatus.options[0].textContent = t('status_Active');
@@ -1333,7 +1398,7 @@
         const da = a.lastPlayed || '';
         const db = b.lastPlayed || '';
         if (!da && !db) return a.title.localeCompare(b.title);
-        if (!da) return 1; // Always push empty dates to bottom
+        if (!da) return 1;
         if (!db) return -1;
         return da === db ? a.title.localeCompare(b.title) : (da < db ? -1 : 1) * mul;
       }
@@ -1393,7 +1458,6 @@
       allGenres.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
     genreSel.value = allGenres.includes(prevGenre) ? prevGenre : 'all';
 
-    // Update datalist for genre editor
     document.getElementById('genreDatalist').innerHTML = allGenres.map(g => `<option value="${esc(g)}">`).join('');
   }
 
@@ -1404,13 +1468,11 @@
 
     const totalSpent = filtered.reduce((s, g) => s + gameTotalPrice(g), 0);
 
-    // Paid avg €/h (exclude Free / 0€ games!)
     const paidGames = filtered.filter(g => gameTotalPrice(g) > 0);
     const paidSpent = paidGames.reduce((s, g) => s + gameTotalPrice(g), 0);
     const paidHours = paidGames.reduce((s, g) => s + g.hours, 0);
     const avgEurH = paidHours > 0 ? (paidSpent / paidHours).toFixed(2) + ' €/h' : '—';
 
-    // Avg rating (exclude unrated!)
     const rated = filtered.filter(g => g.rating !== null);
     const avgRating = rated.length ? (rated.reduce((s, g) => s + g.rating, 0) / rated.length).toFixed(2) + ' / 10' : '—';
 
@@ -1476,7 +1538,6 @@
     const dupBadge = g.copies.length > 1 ? `<span class="badge-dup">×${g.copies.length}</span>` : '';
     const noteBadge = g.notes.trim() ? `<span class="badge-note" title="${esc(g.notes)}">📝</span>` : '';
 
-    // Info row exact order: Hours · Rating · Price · €/h · Launcher · 🏆 GOTY
     const ratingStr = g.rating !== null ? `<span class="val-strong">${g.rating}/10</span>` : `<span>${esc(t('unrated_lbl'))}</span>`;
     const priceStr = price > 0 ? `<span class="val-strong">${price.toFixed(2)} €</span>` : `<span class="val-free">${esc(t('free_lbl'))}</span>`;
     const ephStr = price <= 0
@@ -1633,7 +1694,6 @@
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      // Label
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(start + slice / 2);
@@ -1646,7 +1706,6 @@
       ctx.restore();
     });
 
-    // Center hub
     ctx.beginPath();
     ctx.arc(cx, cy, 18, 0, Math.PI * 2);
     ctx.fillStyle = '#0f1218';
@@ -1713,7 +1772,6 @@
         requestAnimationFrame(frame);
       } else {
         pickerState.spinning = false;
-        // Pointer is at top (-PI/2 = 3*PI/2)
         const n = pickerState.candidates.length;
         const slice = (Math.PI * 2) / n;
         let norm = ((-Math.PI / 2 - pickerState.wheelAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
@@ -1737,7 +1795,6 @@
   }
 
   function renderBacklog() {
-    // Pool chips
     const pools = [
       ['backlog', 'pool_backlog'],
       ['unplayed', 'pool_unplayed'],
@@ -1749,7 +1806,6 @@
       `<button class="small ${pickerState.pool === id ? 'active-chip' : ''}" data-pool="${id}">${esc(t(k))}</button>`
     ).join('');
 
-    // Preset chips
     const presets = [
       ['dust', 'preset_dust'],
       ['moneypit', 'preset_moneypit'],
@@ -1763,7 +1819,6 @@
     const poolGames = getPickerPoolGames();
     document.getElementById('pickerPoolCount').textContent = poolGames.length;
 
-    // Ensure wheel candidates belong to current pool
     const poolIdSet = new Set(poolGames.map(g => g.id));
     if (!pickerState.candidates.length || pickerState.candidates.some(c => !poolIdSet.has(c.id))) {
       refreshWheelCandidates();
@@ -1772,7 +1827,6 @@
     }
     renderWinnerBox();
 
-    // Backlog list
     const backlogGames = sortGames(state.games.filter(g => g.status === 'Backlog'));
     document.getElementById('backlogCountPill').textContent = backlogGames.length;
     const backlogValue = backlogGames.reduce((s, g) => s + gameTotalPrice(g), 0);
@@ -1851,7 +1905,6 @@
     const games = state.games;
     const totalHours = games.reduce((s, g) => s + g.hours, 0);
 
-    // 1. Personal GOTY Summary
     const gotyYears = Object.keys(state.goty || {})
       .filter(y => Array.isArray(state.goty[y]) && state.goty[y].some(Boolean))
       .sort((a, b) => Number(b) - Number(a));
@@ -1868,7 +1921,6 @@
         </div>`;
     }
 
-    // 2. Rankings
     const bestValue = games
       .filter(g => gameTotalPrice(g) > 0 && g.hours > 0)
       .map(g => ({ id: g.id, title: g.title, eph: gameTotalPrice(g) / g.hours, hours: g.hours, price: gameTotalPrice(g) }))
@@ -1910,7 +1962,6 @@
       lowRatedSinks: { title: t('ins_low_sinks'), items: lowRatedSinks }
     };
 
-    // 3. Averages & Medians
     const avgHours = games.length ? totalHours / games.length : 0;
     const sortedHours = games.map(g => g.hours).sort((a, b) => a - b);
     const medianHours = sortedHours.length
@@ -1923,7 +1974,6 @@
     const freeHours = freeGames.reduce((s, g) => s + g.hours, 0);
     const avgPaidEph = paidHours > 0 ? paidGames.reduce((s, g) => s + gameTotalPrice(g), 0) / paidHours : 0;
 
-    // 4. Rating Distribution 1-10
     const ratingCounts = Array(10).fill(0);
     games.forEach(g => { if (g.rating >= 1 && g.rating <= 10) ratingCounts[g.rating - 1]++; });
     const maxRC = Math.max(1, ...ratingCounts);
@@ -1934,7 +1984,6 @@
         <span class="rating-lbl">${i + 1}</span>
       </div>`).join('')}</div>`;
 
-    // 5. Completion & Backlog Rate
     const stCounts = { Active: 0, Completed: 0, Dropped: 0, Backlog: 0 };
     games.forEach(g => stCounts[g.status] = (stCounts[g.status] || 0) + 1);
     const totalN = Math.max(1, games.length);
@@ -1954,13 +2003,11 @@
         <div class="insight-box"><div class="lbl">${esc(t('status_Dropped'))}</div><div class="val" style="color:#fca5a5;">${stCounts.Dropped} (${((stCounts.Dropped/totalN)*100).toFixed(1)}%)</div></div>
       </div>`;
 
-    // 6. Paid vs Free
     const paidPct = ((paidGames.length / totalN) * 100).toFixed(1);
     const freePct = ((freeGames.length / totalN) * 100).toFixed(1);
     const paidHrPct = totalHours > 0 ? ((paidHours / totalHours) * 100).toFixed(1) : '0.0';
     const freeHrPct = totalHours > 0 ? ((freeHours / totalHours) * 100).toFixed(1) : '0.0';
 
-    // 7. Activity by Year (Last Played)
     const actMap = {};
     games.forEach(g => {
       if (g.lastPlayed && /^\d{4}/.test(g.lastPlayed)) {
@@ -1979,7 +2026,6 @@
           </div>`).join('')}</div>`
       : `<div class="muted small-text">—</div>`;
 
-    // 8. Genre & Platform Pies
     const genreHoursMap = {};
     const genreStats = {};
     games.forEach(g => {
@@ -2002,7 +2048,6 @@
       });
     });
 
-    // 9. Insights (Best Genre, Best Value Genre, Oldest/Newest)
     const gsEntries = Object.entries(genreStats);
     const minSample = gsEntries.some(([, v]) => v.ratingCnt >= 2) ? 2 : 1;
     const bestRatedGenre = gsEntries
@@ -2020,7 +2065,6 @@
     const newestGame = withReleaseYear.length ? [...withReleaseYear].sort((a, b) => b.releaseYear - a.releaseYear)[0] : null;
 
     document.getElementById('statsGrid').innerHTML = `
-      <!-- Personal GOTY -->
       <div class="stat-card clickable" id="statGotyCard">
         <div class="stat-card-head">
           <h3>🏆 ${esc(t('stat_goty_title'))}</h3>
@@ -2029,7 +2073,6 @@
         ${latestGotyHTML}
       </div>
 
-      <!-- Best Value -->
       <div class="stat-card clickable" data-open-ranking="bestValue">
         <div class="stat-card-head">
           <h3>💎 ${esc(t('stat_best_value'))}</h3>
@@ -2038,7 +2081,6 @@
         ${renderRankPreview(bestValue)}
       </div>
 
-      <!-- Money Pit -->
       <div class="stat-card clickable" data-open-ranking="moneyPit">
         <div class="stat-card-head">
           <h3>💸 ${esc(t('stat_money_pit'))}</h3>
@@ -2047,7 +2089,6 @@
         ${renderRankPreview(moneyPit)}
       </div>
 
-      <!-- Most Played -->
       <div class="stat-card clickable" data-open-ranking="mostPlayed">
         <div class="stat-card-head">
           <h3>⏱️ ${esc(t('stat_most_played'))}</h3>
@@ -2057,7 +2098,6 @@
         ${renderRankPreview(mostPlayed)}
       </div>
 
-      <!-- Most Expensive -->
       <div class="stat-card clickable" data-open-ranking="mostExpensive">
         <div class="stat-card-head">
           <h3>🏷️ ${esc(t('stat_most_expensive'))}</h3>
@@ -2066,7 +2106,6 @@
         ${renderRankPreview(mostExpensive)}
       </div>
 
-      <!-- Averages & Medians -->
       <div class="stat-card">
         <div class="stat-card-head"><h3>📐 ${esc(t('stat_avg_median'))}</h3></div>
         <div class="insight-grid">
@@ -2077,19 +2116,16 @@
         </div>
       </div>
 
-      <!-- Rating Distribution -->
       <div class="stat-card">
         <div class="stat-card-head"><h3>⭐ ${esc(t('stat_rating_dist'))}</h3></div>
         ${ratingBarsHTML}
       </div>
 
-      <!-- Completion & Backlog Rate -->
       <div class="stat-card">
         <div class="stat-card-head"><h3>📈 ${esc(t('stat_completion'))}</h3></div>
         ${completionHTML}
       </div>
 
-      <!-- Paid vs Free -->
       <div class="stat-card">
         <div class="stat-card-head"><h3>💳 ${esc(t('stat_paid_free'))}</h3></div>
         <div class="insight-grid">
@@ -2106,25 +2142,21 @@
         </div>
       </div>
 
-      <!-- Activity by Year -->
       <div class="stat-card">
         <div class="stat-card-head"><h3>📅 ${esc(t('stat_activity_year'))}</h3></div>
         ${actHTML}
       </div>
 
-      <!-- Playtime by Primary Genre -->
       <div class="stat-card">
         <div class="stat-card-head"><h3>🧩 ${esc(t('stat_genre_pie'))}</h3></div>
         ${buildPieSVG(topEntriesWithOther(genreHoursMap), v => v.toFixed(0) + ' h')}
       </div>
 
-      <!-- Spending by Launcher -->
       <div class="stat-card">
         <div class="stat-card-head"><h3>🖥️ ${esc(t('stat_platform_pie'))}</h3></div>
         ${buildPieSVG(topEntriesWithOther(platformSpendMap), v => v.toFixed(0) + ' €')}
       </div>
 
-      <!-- Insights & Outliers -->
       <div class="stat-card">
         <div class="stat-card-head"><h3>🔎 ${esc(t('stat_insights'))}</h3></div>
         <div class="insight-grid">
@@ -2221,7 +2253,6 @@
         if (name && name.trim()) {
           const added = registerLauncherIfCustom(name.trim());
           saveState();
-          // Refresh all launcher selects in modal
           document.querySelectorAll('#editCopiesList .copy-launcher').forEach(s => {
             const cur = s === sel ? added : s.value;
             s.innerHTML = buildLauncherSelectHTML(cur);
@@ -2290,6 +2321,7 @@
 
     const ryRaw = parseInt(document.getElementById('editReleaseYear').value, 10);
     const rRaw = parseInt(document.getElementById('editRating').value, 10);
+    const hours = roundHours(parseNum(document.getElementById('editHours').value));
 
     const existing = id ? state.games.find(g => g.id === id) : null;
     const updated = normalizeGame({
@@ -2298,13 +2330,16 @@
       title,
       status: document.getElementById('editStatus').value,
       releaseYear: Number.isFinite(ryRaw) ? ryRaw : null,
-      hours: Math.max(0, parseNum(document.getElementById('editHours').value)),
+      hours,
+      minutes: Math.round(hours * 60),
       rating: Number.isFinite(rRaw) && rRaw >= 1 && rRaw <= 10 ? rRaw : null,
       lastPlayed: document.getElementById('editLastPlayed').value || '',
       cover: document.getElementById('editCover').value.trim(),
       genres: [...editGenres],
       copies: copies.length ? copies : [{ platform: 'Unknown', price: 0 }],
-      notes: document.getElementById('editNotes').value
+      notes: document.getElementById('editNotes').value,
+      deletedAt: null,
+      updatedAt: Date.now()
     });
 
     if (existing) {
@@ -2366,7 +2401,6 @@
     const eData = await eRes.json();
     const entities = eData.entities || {};
 
-    // Collect genre Q-IDs (P136)
     const genreQids = new Set();
     const parsedItems = ids.map(id => {
       const ent = entities[id];
@@ -2378,7 +2412,6 @@
       const gIds = (claims.P136 || []).map(c => c.mainsnak?.datavalue?.value?.id).filter(Boolean);
       gIds.forEach(gid => genreQids.add(gid));
 
-      // Earliest release year (P577)
       let releaseYear = null;
       const years = (claims.P577 || [])
         .map(c => c.mainsnak?.datavalue?.value?.time || '')
@@ -2386,7 +2419,6 @@
         .filter(y => y && y >= 1970 && y <= 2035);
       if (years.length) releaseYear = Math.min(...years);
 
-      // Image (P18)
       let cover = '';
       const imgFile = claims.P18?.[0]?.mainsnak?.datavalue?.value;
       if (imgFile) cover = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(imgFile)}?width=600`;
@@ -2402,7 +2434,6 @@
       };
     }).filter(Boolean);
 
-    // Resolve genre labels
     const genreLabels = {};
     if (genreQids.size > 0) {
       const gList = [...genreQids].slice(0, 40);
@@ -2465,7 +2496,6 @@
   }
 
   function applySearchResultSmart(r) {
-    // Smart merge: never wipe existing cover / genres / releaseYear if the newly picked result lacks them
     if (r.title) document.getElementById('editTitle').value = r.title;
     if (r.cover) document.getElementById('editCover').value = r.cover;
     if (r.releaseYear) document.getElementById('editReleaseYear').value = r.releaseYear;
@@ -2527,7 +2557,6 @@
         </div>
       </div>
 
-      <!-- Last Played Quick Bar -->
       <div class="panel" style="padding:10px 12px;background:var(--panel-2);">
         <div class="inline-row" style="justify-content:space-between;">
           <label for="detailLastPlayed" class="small-text muted" style="font-weight:700;">📅 ${esc(t('lbl_last_played'))}</label>
@@ -2538,7 +2567,6 @@
         </div>
       </div>
 
-      <!-- Personal GOTY Quick Row -->
       <div class="panel" style="padding:10px 12px;background:var(--panel-2);display:flex;flex-direction:column;gap:8px;">
         <div class="inline-row" style="justify-content:space-between;">
           <span class="small-text muted" style="font-weight:700;">🏆 ${esc(t('goty_detail_lbl'))}</span>
@@ -2557,22 +2585,22 @@
         ${gotyBadgesHTML ? `<div class="inline-row" style="gap:6px;">${gotyBadgesHTML}</div>` : ''}
       </div>
 
-      <!-- Notes -->
       <div class="field-row">
         <label for="detailNotes">${esc(t('lbl_notes'))}</label>
         <textarea id="detailNotes" rows="4" placeholder="...">${esc(g.notes)}</textarea>
       </div>
     `;
 
-    // Bind detail controls
     document.getElementById('detailLastPlayed').addEventListener('change', (e) => {
       g.lastPlayed = e.target.value;
+      g.updatedAt = Date.now();
       saveState();
       renderAll();
     });
     document.getElementById('btnDetailToday').addEventListener('click', () => {
       const td = todayISO();
       g.lastPlayed = td;
+      g.updatedAt = Date.now();
       document.getElementById('detailLastPlayed').value = td;
       saveState();
       renderAll();
@@ -2618,7 +2646,6 @@
         return false;
       }
     }
-    // Remove gameId from other slots in the same year
     state.goty[year] = state.goty[year].map((id, i) => (id === gameId && i !== rankIdx) ? null : id);
     state.goty[year][rankIdx] = gameId;
     saveState();
@@ -2743,7 +2770,6 @@
 
       let changed = false;
 
-      // 1. Primary: RAWG (if API key available)
       if (state.rawgKey && (!g.cover || !g.genres.length || !g.releaseYear)) {
         try {
           const hits = await searchRAWG(g.title);
@@ -2757,7 +2783,6 @@
         } catch (_) {}
       }
 
-      // 2. Fallback Cover: CheapShark / Steam
       if (batchRunning && !g.cover) {
         try {
           const hits = await searchCheapShark(g.title);
@@ -2769,7 +2794,6 @@
         } catch (_) {}
       }
 
-      // 3. Fallback Genres / Year / Cover: Wikidata
       if (batchRunning && (!g.genres.length || !g.releaseYear || !g.cover)) {
         try {
           const hits = await searchWikidata(g.title);
@@ -2784,6 +2808,7 @@
       }
 
       if (changed) {
+        g.updatedAt = Date.now();
         updatedCount++;
         saveState();
       }
@@ -2805,6 +2830,11 @@
     const payload = {
       ...state,
       rawgKey: excludeKey ? '' : state.rawgKey,
+      apiKeyUpdatedAt: excludeKey ? null : (state.apiKeyUpdatedAt || null),
+      settings: {
+        apiKey: excludeKey ? '' : state.rawgKey,
+        apiKeyUpdatedAt: excludeKey ? null : (state.apiKeyUpdatedAt || null)
+      },
       exportedAt: new Date().toISOString()
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -2827,23 +2857,54 @@
           return;
         }
 
-        // Merge custom launchers
         if (Array.isArray(parsed.customLaunchers)) {
           parsed.customLaunchers.forEach(registerLauncherIfCustom);
         }
-        // Keep API key if incoming has one and local is empty
-        if (parsed.rawgKey && !state.rawgKey) state.rawgKey = parsed.rawgKey;
+
+        // Support both rawgKey and nested settings.apiKey from older NAS backups
+        const incomingKey = parsed.rawgKey || parsed.apiKey || parsed.settings?.apiKey || '';
+        if (incomingKey && !state.rawgKey) {
+          state.rawgKey = incomingKey;
+          state.apiKeyUpdatedAt = parsed.apiKeyUpdatedAt || parsed.settings?.apiKeyUpdatedAt || Date.now();
+        }
 
         let added = 0, updated = 0;
         const byId = new Map(state.games.map(g => [g.id, g]));
         const byTitle = new Map(state.games.map(g => [g.title.toLowerCase(), g]));
 
         for (const raw of incomingGames) {
+          if (!raw || raw.deletedAt) continue;
+          const playtimeInfo = extractHoursFromRaw(raw);
           const norm = normalizeGame(raw);
           const match = byId.get(norm.id) || byTitle.get(norm.title.toLowerCase());
           if (match) {
             const idx = state.games.findIndex(x => x.id === match.id);
-            state.games[idx] = { ...match, ...norm, id: match.id };
+            const incomingIsNewer = (norm.updatedAt || 0) > (match.updatedAt || 0);
+
+            let mergedHours = match.hours;
+            if (match.hours === 0 && norm.hours > 0) {
+              mergedHours = norm.hours;
+            } else if (incomingIsNewer && playtimeInfo.found) {
+              mergedHours = norm.hours;
+            } else if (!hasNumericValue(match.hours) && norm.hours > 0) {
+              mergedHours = norm.hours;
+            }
+
+            state.games[idx] = normalizeGame({
+              ...match,
+              ...norm,
+              id: match.id,
+              hours: mergedHours,
+              minutes: Math.round(mergedHours * 60),
+              cover: norm.cover || match.cover,
+              genres: norm.genres.length ? norm.genres : match.genres,
+              releaseYear: norm.releaseYear || match.releaseYear,
+              notes: norm.notes.trim() ? norm.notes : match.notes,
+              rating: norm.rating !== null ? norm.rating : match.rating,
+              lastPlayed: norm.lastPlayed || match.lastPlayed,
+              copies: norm.copies.length ? norm.copies : match.copies,
+              updatedAt: Math.max(match.updatedAt || 0, norm.updatedAt || 0)
+            });
             updated++;
           } else {
             state.games.push(norm);
@@ -2853,7 +2914,6 @@
           }
         }
 
-        // Merge GOTY
         if (parsed.goty && typeof parsed.goty === 'object') {
           for (const [yr, arr] of Object.entries(parsed.goty)) {
             if (!Array.isArray(arr)) continue;
@@ -2907,20 +2967,16 @@
 
   /* ---------------- EVENT WIRING ---------------- */
   function wireEvents() {
-    // Welcome splash
     document.getElementById('enterAppBtn').addEventListener('click', () => {
       document.getElementById('welcomeScreen').classList.add('hidden');
     });
 
-    // Navigation (desktop & mobile)
     document.querySelectorAll('[data-tab]').forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
     });
 
-    // Add Game
     document.getElementById('btnAddGame').addEventListener('click', () => openEditModal(null));
 
-    // Close modal buttons & backdrop click
     document.querySelectorAll('[data-close]').forEach(btn => {
       btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close')));
     });
@@ -2930,7 +2986,6 @@
       });
     });
 
-    // Search sync (desktop + mobile)
     const fSearch = document.getElementById('filterSearch');
     const mSearch = document.getElementById('mobileSearchInput');
     fSearch.addEventListener('input', () => { mSearch.value = fSearch.value; renderLibrary(); });
@@ -2955,7 +3010,6 @@
       renderLibrary();
     });
 
-    // Sort bar
     document.getElementById('sortBar').addEventListener('click', (e) => {
       const resetBtn = e.target.closest('#btnResetSort');
       if (resetBtn) {
@@ -2971,7 +3025,6 @@
       renderLibrary();
     });
 
-    // Global delegated clicks for opening game details / stats modals
     document.addEventListener('click', (e) => {
       const openGameEl = e.target.closest('[data-open-game]');
       if (openGameEl) {
@@ -2990,7 +3043,6 @@
       }
     });
 
-    // Edit modal: genres, copies, search, save
     document.getElementById('editGenreChips').addEventListener('click', (e) => {
       const rm = e.target.closest('[data-genre-rm]');
       if (rm) {
@@ -3030,13 +3082,13 @@
     });
     document.getElementById('btnSaveGame').addEventListener('click', saveGameFromModal);
 
-    // Detail modal footer buttons
     document.getElementById('btnDetailSaveNote').addEventListener('click', () => {
       const g = state.games.find(x => x.id === currentDetailGameId);
       if (!g) return;
       g.notes = document.getElementById('detailNotes').value;
+      g.updatedAt = Date.now();
       saveState();
-      closeModal('detailModal'); // Auto-close after saving note!
+      closeModal('detailModal');
       renderAll();
       showToast(t('msg_note_saved'));
     });
@@ -3052,7 +3104,6 @@
       const g = state.games.find(x => x.id === currentDetailGameId);
       if (!g || !confirm(t('msg_confirm_delete'))) return;
       state.games = state.games.filter(x => x.id !== g.id);
-      // Clean from GOTY
       for (const yr of Object.keys(state.goty || {})) {
         if (Array.isArray(state.goty[yr])) {
           state.goty[yr] = state.goty[yr].map(id => id === g.id ? null : id);
@@ -3064,7 +3115,6 @@
       showToast(t('msg_deleted'));
     });
 
-    // Backlog Picker & Wheel controls
     document.getElementById('pickerToggleHead').addEventListener('click', () => {
       const body = document.getElementById('pickerBody');
       const collapsed = body.classList.toggle('collapsed');
@@ -3090,9 +3140,7 @@
       renderBacklog();
     });
 
-    document.getElementById('wheelSizeSelect').addEventListener('change', () => {
-      refreshWheelCandidates();
-    });
+    document.getElementById('wheelSizeSelect').addEventListener('change', refreshWheelCandidates);
     document.getElementById('btnNewWheelMix').addEventListener('click', () => {
       pickerState.excludedIds.clear();
       refreshWheelCandidates();
@@ -3107,6 +3155,7 @@
         const g = state.games.find(x => x.id === pickerState.winnerId);
         if (g) {
           g.lastPlayed = todayISO();
+          g.updatedAt = Date.now();
           saveState();
           renderAll();
           showToast(`${g.title}: ${g.lastPlayed}`);
@@ -3123,7 +3172,6 @@
       }
     });
 
-    // GOTY Timeline Modal actions
     document.getElementById('btnGotyAddYear').addEventListener('click', () => {
       const yr = String(parseInt(document.getElementById('gotyAddYearInput').value, 10) || '');
       if (yr.length !== 4) return;
@@ -3172,7 +3220,6 @@
       }
     });
 
-    // Settings controls
     document.getElementById('settingTheme').addEventListener('change', (e) => {
       applyTheme(e.target.value);
       saveState();
@@ -3183,6 +3230,7 @@
     });
     document.getElementById('btnSaveRawgKey').addEventListener('click', () => {
       state.rawgKey = document.getElementById('settingRawgKey').value.trim();
+      state.apiKeyUpdatedAt = Date.now();
       saveState();
       renderSettings();
       showToast(t('msg_saved'));
